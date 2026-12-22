@@ -60,3 +60,20 @@ BEGIN
         ALTER PUBLICATION supabase_realtime ADD TABLE public.journal_entries;
     END IF;
 END $$;
+
+-- ---------------------------------------------------------------------------
+-- Explicit API grants (Supabase normally does this for you via default
+-- privileges; stating it here makes the security model obvious).
+--   * anon gets NOTHING on our tables — every request must be signed in.
+--   * authenticated can use the tables, but every row is still filtered by RLS.
+--   * RPC functions only ever run as the caller (SECURITY DEFINER functions do
+--     their own role checks inside).
+-- ---------------------------------------------------------------------------
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        EXECUTE 'GRANT USAGE ON SCHEMA public TO authenticated';
+        EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated';
+        EXECUTE 'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated';
+    END IF;
+END $$;

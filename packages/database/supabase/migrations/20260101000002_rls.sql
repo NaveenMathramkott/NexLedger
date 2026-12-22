@@ -167,7 +167,11 @@ CREATE POLICY "Staff view own claims; Managers/Admins view all"
 DROP POLICY IF EXISTS "Members can submit expense claims" ON public.expense_claims;
 CREATE POLICY "Members can submit expense claims"
     ON public.expense_claims FOR INSERT
-    WITH CHECK (public.is_entity_member(entity_id) AND submitted_by = auth.uid());
+    WITH CHECK (
+        public.is_entity_member(entity_id)
+        AND submitted_by = auth.uid()
+        AND status IN ('draft', 'submitted')  -- nobody can self-approve by inserting status = 'approved'
+    );
 
 DROP POLICY IF EXISTS "Managers and Finance Admins can review/approve claims" ON public.expense_claims;
 CREATE POLICY "Managers and Finance Admins can review/approve claims"

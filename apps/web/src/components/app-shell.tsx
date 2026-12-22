@@ -231,8 +231,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-start gap-2 rounded-xl bg-white/[0.05] px-3 py-2.5 text-[11px] leading-relaxed text-sidebar-muted">
               <Sparkles className="mt-0.5 size-3.5 shrink-0 text-amber-300" />
               <span>
-                <span className="font-medium text-sidebar-foreground">Demo Sandbox.</span> Seeded multi-entity data in
-                your browser. Switch personas from the top bar.
+                <span className="font-medium text-sidebar-foreground">Demo Sandbox.</span> Empty browser workspace —
+                nothing is pre-seeded. Everything you create is saved in this browser only.
               </span>
             </div>
           )}

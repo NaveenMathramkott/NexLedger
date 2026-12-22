@@ -17,7 +17,6 @@ import {
   type CreateEntityInput,
   type CreateProjectInput,
   type CreateShiftInput,
-  type DefaultAccountTemplate,
   type Entity,
   type EntityMember,
   type EntityRole,
@@ -32,53 +31,20 @@ import {
   type WorkforceShift,
 } from '@nexledger/shared';
 import type { Backend, DemoAccountDescriptor, MemberWithProfile } from './types';
+const STORAGE_KEY = 'nexledger.demo.v4';
+const VERSION = 4;
+const LEGACY_STORAGE_KEYS = ['nexledger.demo.v3', 'nexledger.demo.v2', 'nexledger.demo.v1'];
 
-/* -------------------------------------------------------------------------- */
-/*  Demo Sandbox — an in-browser implementation of the Supabase backend.       */
-/*  Mirrors RLS/RBAC checks, the post_journal_entry RPC, the auto-posting      */
-/*  trigger and the reporting views so the whole app works without a backend.  */
-/* -------------------------------------------------------------------------- */
-
-const STORAGE_KEY = 'nexledger.demo.v3';
-const VERSION = 3;
-
-const IDS = {
-  aisha: 'usr-aisha',
-  omar: 'usr-omar',
-  priya: 'usr-priya',
-  daniel: 'usr-daniel',
-  pulse: 'ent-pulse',
-  consulting: 'ent-consulting',
-  p1: 'prj-dubai-mall',
-  p2: 'prj-f1-fan-zone',
-  p3: 'prj-sharjah-expo',
-  p4: 'prj-q4-retainer',
-} as const;
+const DEMO_USER_ID = 'usr-demo';
 
 export const DEMO_ACCOUNTS: DemoAccountDescriptor[] = [
   {
-    userId: IDS.aisha,
-    name: 'Aisha Khan',
-    email: 'aisha@nexledger.demo',
-    roleLabel: 'Owner / Finance Admin',
-    entityName: 'Pulse Event Activations',
-    tagline: 'Approvals, ledger, reports, members & settings',
-  },
-  {
-    userId: IDS.omar,
-    name: 'Omar Hassan',
-    email: 'omar@nexledger.demo',
-    roleLabel: 'Project Manager',
-    entityName: 'Pulse Event Activations',
-    tagline: 'Approves team claims, manages projects & shifts',
-  },
-  {
-    userId: IDS.priya,
-    name: 'Priya Nair',
-    email: 'priya@nexledger.demo',
-    roleLabel: 'Field Staff',
-    entityName: 'Pulse Event Activations',
-    tagline: 'Submits expense claims, views shifts & payouts',
+    userId: DEMO_USER_ID,
+    name: 'Demo Owner',
+    email: 'demo@nexledger.demo',
+    roleLabel: 'Owner',
+    entityName: 'Stored in your browser',
+    tagline: 'Clean sandbox — create your first entity to begin',
   },
 ];
 
@@ -111,40 +77,30 @@ function uid(): string {
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-function localDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
+/* ------------------------------ initial state ----------------------------- */
 
-function daysAgo(n: number, hour = 10, minute = 0): Date {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  d.setHours(hour, minute, 0, 0);
-  return d;
-}
-
-function daysAhead(n: number, hour = 9): Date {
-  return daysAgo(-n, hour);
-}
-
-function monthDay(offset: number, day: number, hour = 12): Date {
-  const d = new Date();
-  d.setDate(1);
-  d.setMonth(d.getMonth() + offset);
-  d.setDate(Math.min(day, 28));
-  d.setHours(hour, 0, 0, 0);
-  return d;
-}
-
-/* ---------------------------------- seed ---------------------------------- */
-
-function seedDemoState(): DemoState {
-  const state: DemoState = {
+/**
+ * The Demo Sandbox starts EMPTY on purpose: no entities, accounts, journals,
+ * claims, projects, shifts or audit history are pre-seeded into localStorage.
+ * The only thing that exists is one browser-only sign-in identity so you can
+ * get in and create your first entity. All sample ("dummy") data lives in
+ * Supabase instead — see packages/database/supabase/seed.sql and
+ * SUPABASE_LEARN.md in the repo root.
+ */
+function createEmptyState(): DemoState {
+  const now = new Date().toISOString();
+  return {
     version: VERSION,
     sessionUserId: null,
-    profiles: [],
+    profiles: [
+      {
+        id: DEMO_USER_ID,
+        full_name: 'Demo Owner',
+        email: 'demo@nexledger.demo',
+        phone: null,
+        created_at: now,
+      },
+    ],
     entities: [],
     members: [],
     accounts: [],
@@ -156,567 +112,8 @@ function seedDemoState(): DemoState {
     auditLogs: [],
     receipts: {},
   };
-
-  const now = new Date();
-
-  state.profiles = [
-    { id: IDS.aisha, full_name: 'Aisha Khan', email: 'aisha@nexledger.demo', phone: '+971 50 100 0001', created_at: daysAgo(400).toISOString() },
-    { id: IDS.omar, full_name: 'Omar Hassan', email: 'omar@nexledger.demo', phone: '+971 50 100 0002', created_at: daysAgo(380).toISOString() },
-    { id: IDS.priya, full_name: 'Priya Nair', email: 'priya@nexledger.demo', phone: '+971 50 100 0003', created_at: daysAgo(300).toISOString() },
-    { id: IDS.daniel, full_name: 'Daniel Okafor', email: 'daniel@nexledger.demo', phone: '+971 50 100 0004', created_at: daysAgo(240).toISOString() },
-  ];
-
-  state.entities = [
-    {
-      id: IDS.pulse,
-      name: 'Pulse Event Activations',
-      legal_name: 'Pulse Event Activations LLC',
-      trn_number: '100234567800003',
-      base_currency: 'AED',
-      country_code: 'AE',
-      default_vat_rate: 5,
-      created_by: IDS.aisha,
-      created_at: daysAgo(400).toISOString(),
-    },
-    {
-      id: IDS.consulting,
-      name: 'NexLedger Consulting',
-      legal_name: 'NexLedger Consulting FZ-LLC',
-      trn_number: '100987654300003',
-      base_currency: 'USD',
-      country_code: 'AE',
-      default_vat_rate: 5,
-      created_by: IDS.aisha,
-      created_at: daysAgo(380).toISOString(),
-    },
-  ];
-
-  const addMember = (entity_id: string, user_id: string, role: EntityRole) =>
-    state.members.push({
-      id: uid(),
-      entity_id,
-      user_id,
-      role,
-      is_active: true,
-      joined_at: daysAgo(390).toISOString(),
-    });
-  addMember(IDS.pulse, IDS.aisha, 'owner');
-  addMember(IDS.pulse, IDS.omar, 'project_manager');
-  addMember(IDS.pulse, IDS.priya, 'field_staff');
-  addMember(IDS.pulse, IDS.daniel, 'field_staff');
-  addMember(IDS.consulting, IDS.aisha, 'owner');
-  addMember(IDS.consulting, IDS.omar, 'finance_admin');
-
-  // Chart of accounts
-  const addAccountsFor = (entityId: string, extras: DefaultAccountTemplate[] = []) => {
-    for (const t of [...DEFAULT_COA, ...extras]) {
-      state.accounts.push({
-        id: uid(),
-        entity_id: entityId,
-        code: t.code,
-        name: t.name,
-        type: t.type,
-        system_tag: t.system_tag,
-        is_active: true,
-        created_at: daysAgo(400).toISOString(),
-      });
-    }
-  };
-  addAccountsFor(IDS.pulse, [
-    { code: '1030', name: 'Office Equipment & Fixtures', type: 'asset', system_tag: 'EQUIPMENT' },
-    { code: '5040', name: 'Staff Welfare & Per Diem', type: 'expense', system_tag: 'WELFARE_EXPENSE' },
-  ]);
-  addAccountsFor(IDS.consulting);
-
-  const findAccount = (entityId: string, code: string): Account => {
-    const a = state.accounts.find((x) => x.entity_id === entityId && x.code === code);
-    if (!a) throw new Error(`Missing account ${code} for entity ${entityId}`);
-    return a;
-  };
-
-  const logAudit = (
-    entity_id: string,
-    actor_id: string | null,
-    table_name: string,
-    record_id: string,
-    action: string,
-    old_data: Record<string, unknown> | null,
-    new_data: Record<string, unknown> | null,
-    at: Date,
-  ) => {
-    state.auditLogs.push({
-      id: uid(),
-      entity_id,
-      actor_id,
-      table_name,
-      record_id,
-      action,
-      old_data,
-      new_data,
-      created_at: at.toISOString(),
-    });
-  };
-
-  const usedNumbers = new Set<string>();
-  const nextNumber = (prefix: string, dateStr: string): string => {
-    let n = '';
-    do {
-      n = makeEntryNumber(prefix, dateStr, uid().replace(/-/g, '').slice(0, 6));
-    } while (usedNumbers.has(n));
-    usedNumbers.add(n);
-    return n;
-  };
-
-  interface SeedLine {
-    account_id?: string;
-    code?: string;
-    description?: string;
-    debit?: number;
-    credit?: number;
-    vat?: number;
-  }
-
-  const addJournal = (p: {
-    entityId: string;
-    date: Date;
-    description: string;
-    prefix?: string;
-    referenceType?: string;
-    referenceId?: string | null;
-    currency: string;
-    rate?: number;
-    createdBy?: string | null;
-    status?: JournalEntry['status'];
-    lines: SeedLine[];
-  }): JournalEntry => {
-    const dateStr = localDate(p.date);
-    const rate = p.rate ?? 1;
-    const entry: JournalEntry = {
-      id: uid(),
-      entity_id: p.entityId,
-      entry_number: nextNumber(p.prefix ?? 'JE', dateStr),
-      entry_date: dateStr,
-      description: p.description,
-      reference_type: p.referenceType ?? 'MANUAL',
-      reference_id: p.referenceId ?? null,
-      currency: p.currency,
-      exchange_rate: rate,
-      status: p.status ?? 'posted',
-      created_by: p.createdBy ?? IDS.aisha,
-      created_at: new Date(p.date.getTime() + 60 * 60 * 1000).toISOString(),
-    };
-    state.journalEntries.push(entry);
-    for (const l of p.lines) {
-      const account = l.account_id
-        ? state.accounts.find((a) => a.id === l.account_id)
-        : findAccount(p.entityId, l.code ?? '');
-      if (!account) throw new Error('Seed account not found');
-      const debit = round2(l.debit ?? 0);
-      const credit = round2(l.credit ?? 0);
-      state.journalLines.push({
-        id: uid(),
-        journal_entry_id: entry.id,
-        entity_id: p.entityId,
-        account_id: account.id,
-        description: l.description ?? p.description,
-        debit_amount: debit,
-        credit_amount: credit,
-        debit_base: round2(debit * rate),
-        credit_base: round2(credit * rate),
-        vat_amount_base: round2((l.vat ?? 0) * rate),
-      });
-    }
-    logAudit(p.entityId, entry.created_by ?? null, 'journal_entries', entry.id, 'INSERT', null, clone(entry) as unknown as Record<string, unknown>, new Date(entry.created_at));
-    return entry;
-  };
-
-  /* -------------------- Manual / operational journals -------------------- */
-
-  const P = IDS.pulse;
-  const C = IDS.consulting;
-
-  addJournal({
-    entityId: P, date: monthDay(-11, 2), description: 'Opening capital contribution', currency: 'AED',
-    lines: [
-      { code: '1010', description: 'Opening bank balance', debit: 350000 },
-      { code: '3010', description: 'Owner capital', credit: 350000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: monthDay(-11, 10), description: 'Office equipment for activation sites', currency: 'AED',
-    lines: [
-      { code: '1030', description: 'Sound & lighting equipment', debit: 45000 },
-      { code: '1010', description: 'Bank payment for equipment', credit: 45000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: monthDay(-2, 15), description: 'Invoice INV-2026-014 — Dubai Mall activation (Oct milestone)', referenceType: 'INVOICE', currency: 'AED',
-    lines: [
-      { code: '1020', description: 'Receivable from Emaar Malls', debit: 126000 },
-      { code: '4010', description: 'Activation revenue', credit: 120000 },
-      { code: '2050', description: 'Output VAT @ 5%', credit: 6000, vat: 6000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: monthDay(-2, 28), description: 'October field staff payroll', referenceType: 'PAYROLL', currency: 'AED',
-    lines: [
-      { code: '5010', description: 'Promoter fees — October', debit: 32000 },
-      { code: '1010', description: 'Bank transfer — payroll', credit: 32000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: monthDay(-1, 5), description: 'Customer receipt — INV-2026-014', referenceType: 'PAYMENT', currency: 'AED',
-    lines: [
-      { code: '1010', description: 'Bank receipt from Emaar Malls', debit: 126000 },
-      { code: '1020', description: 'Settle receivable', credit: 126000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: monthDay(-1, 12), description: 'Invoice INV-2026-021 — Abu Dhabi F1 Fan Zone', referenceType: 'INVOICE', currency: 'AED',
-    lines: [
-      { code: '1020', description: 'Receivable from Yas Marina Circuit', debit: 84000 },
-      { code: '4010', description: 'Fan zone activation revenue', credit: 80000 },
-      { code: '2050', description: 'Output VAT @ 5%', credit: 4000, vat: 4000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: monthDay(-1, 18), description: 'Activation materials — Dubai Mall', referenceType: 'BILL', currency: 'AED',
-    lines: [
-      { code: '5030', description: 'Branded activation materials', debit: 12000 },
-      { code: '2020', description: 'Payable to Gulf Expo Supplies', credit: 12000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: monthDay(-1, 28), description: 'November field staff payroll', referenceType: 'PAYROLL', currency: 'AED',
-    lines: [
-      { code: '5010', description: 'Promoter fees — November', debit: 36000 },
-      { code: '1010', description: 'Bank transfer — payroll', credit: 36000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: daysAgo(8, 11), description: 'Invoice INV-2026-028 — Sharjah Expo brand pop-up', referenceType: 'INVOICE', currency: 'AED',
-    lines: [
-      { code: '1020', description: 'Receivable from Expo Centre Sharjah', debit: 63000 },
-      { code: '4010', description: 'Pop-up activation revenue', credit: 60000 },
-      { code: '2050', description: 'Output VAT @ 5%', credit: 3000, vat: 3000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: daysAgo(6, 15), description: 'Vendor payment — activation materials', referenceType: 'PAYMENT', currency: 'AED',
-    lines: [
-      { code: '2020', description: 'Settle Gulf Expo Supplies', debit: 12000 },
-      { code: '1010', description: 'Bank transfer', credit: 12000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: daysAgo(5, 16), description: 'Customer receipt — INV-2026-021', referenceType: 'PAYMENT', currency: 'AED',
-    lines: [
-      { code: '1010', description: 'Bank receipt from Yas Marina Circuit', debit: 84000 },
-      { code: '1020', description: 'Settle receivable', credit: 84000 },
-    ],
-  });
-  addJournal({
-    entityId: P, date: daysAgo(3, 12), description: 'December field staff payroll (part 1)', referenceType: 'PAYROLL', currency: 'AED',
-    lines: [
-      { code: '5010', description: 'Promoter fees — December', debit: 18000 },
-      { code: '1010', description: 'Bank transfer — payroll', credit: 18000 },
-    ],
-  });
-
-  // NexLedger Consulting (USD)
-  addJournal({
-    entityId: C, date: monthDay(-11, 5), description: 'Opening capital contribution', currency: 'USD',
-    lines: [
-      { code: '1010', description: 'Opening bank balance', debit: 80000 },
-      { code: '3010', description: 'Owner capital', credit: 80000 },
-    ],
-  });
-  addJournal({
-    entityId: C, date: monthDay(-1, 10), description: 'Invoice INV-2026-001 — November retainer, Gulf Logistics Group', referenceType: 'INVOICE', currency: 'USD',
-    lines: [
-      { code: '1020', description: 'Receivable from Gulf Logistics Group', debit: 21000 },
-      { code: '4010', description: 'Retainer revenue', credit: 20000 },
-      { code: '2050', description: 'Output VAT @ 5%', credit: 1000, vat: 1000 },
-    ],
-  });
-  addJournal({
-    entityId: C, date: monthDay(-1, 25), description: 'Contractor fees — November', referenceType: 'BILL', currency: 'USD',
-    lines: [
-      { code: '5010', description: 'Associate consultant fees', debit: 6500 },
-      { code: '1010', description: 'Bank transfer', credit: 6500 },
-    ],
-  });
-  addJournal({
-    entityId: C, date: daysAgo(7, 10), description: 'Customer receipt — INV-2026-001', referenceType: 'PAYMENT', currency: 'USD',
-    lines: [
-      { code: '1010', description: 'Bank receipt from Gulf Logistics Group', debit: 21000 },
-      { code: '1020', description: 'Settle receivable', credit: 21000 },
-    ],
-  });
-  addJournal({
-    entityId: C, date: daysAgo(4, 14), description: 'Invoice INV-2026-002 — December retainer, Gulf Logistics Group', referenceType: 'INVOICE', currency: 'USD',
-    lines: [
-      { code: '1020', description: 'Receivable from Gulf Logistics Group', debit: 15750 },
-      { code: '4010', description: 'Retainer revenue', credit: 15000 },
-      { code: '2050', description: 'Output VAT @ 5%', credit: 750, vat: 750 },
-    ],
-  });
-
-  /* ------------------------------- Projects ------------------------------- */
-
-  state.projects = [
-    {
-      id: IDS.p1, entity_id: P, name: 'Dubai Mall Ramadan Activation', client_name: 'Emaar Malls',
-      location_name: 'Dubai Mall, Downtown Dubai', latitude: 25.1972, longitude: 55.2744,
-      budget_amount: 250000, is_active: true, created_at: daysAgo(90).toISOString(),
-    },
-    {
-      id: IDS.p2, entity_id: P, name: 'Abu Dhabi F1 Fan Zone', client_name: 'Yas Marina Circuit',
-      location_name: 'Yas Island, Abu Dhabi', latitude: 24.4672, longitude: 54.6031,
-      budget_amount: 180000, is_active: true, created_at: daysAgo(75).toISOString(),
-    },
-    {
-      id: IDS.p3, entity_id: P, name: 'Sharjah Expo Brand Pop-up', client_name: 'Expo Centre Sharjah',
-      location_name: 'Al Taawun, Sharjah', latitude: 25.2919, longitude: 55.3758,
-      budget_amount: 95000, is_active: true, created_at: daysAgo(45).toISOString(),
-    },
-    {
-      id: IDS.p4, entity_id: C, name: 'Q4 Finance Transformation Retainer', client_name: 'Gulf Logistics Group',
-      location_name: 'Dubai Internet City', latitude: 25.0947, longitude: 55.1592,
-      budget_amount: 60000, is_active: true, created_at: daysAgo(60).toISOString(),
-    },
-  ];
-
-  /* ------------------------------ Claims ------------------------------ */
-
-  const addClaim = (input: {
-    id?: string;
-    entityId: string;
-    projectId: string | null;
-    submittedBy: string;
-    accountCode: string;
-    title: string;
-    merchant?: string;
-    date: Date;
-    createdAt?: Date;
-    currency: string;
-    gross: number;
-    vat: number;
-    receiptPath?: string | null;
-  }): ExpenseClaim => {
-    const gross = round2(input.gross);
-    const vat = round2(input.vat);
-    const createdAt = input.createdAt ?? input.date;
-    const claim: ExpenseClaim = {
-      id: input.id ?? uid(),
-      entity_id: input.entityId,
-      project_id: input.projectId,
-      submitted_by: input.submittedBy,
-      expense_account_id: findAccount(input.entityId, input.accountCode).id,
-      title: input.title,
-      merchant_name: input.merchant ?? null,
-      expense_date: localDate(input.date),
-      currency: input.currency,
-      exchange_rate: 1,
-      gross_amount: gross,
-      vat_amount: vat,
-      net_amount: round2(gross - vat),
-      receipt_path: input.receiptPath ?? null,
-      status: 'submitted',
-      reviewed_by: null,
-      reviewed_at: null,
-      rejection_reason: null,
-      journal_entry_id: null,
-      created_at: createdAt.toISOString(),
-    };
-    state.claims.push(claim);
-    logAudit(input.entityId, input.submittedBy, 'expense_claims', claim.id, 'INSERT', null, clone(claim) as unknown as Record<string, unknown>, createdAt);
-    return claim;
-  };
-
-  const approveSeed = (claim: ExpenseClaim, reviewedAt: Date, reviewerId = IDS.omar, markPaid = false) => {
-    const accounts = state.accounts.filter((a) => a.entity_id === claim.entity_id);
-    const lineInputs = buildClaimJournalLines(claim, accounts);
-    const je = addJournal({
-      entityId: claim.entity_id,
-      date: new Date(`${claim.expense_date}T12:00:00`),
-      description: `Approved Expense Claim: ${claim.title}`,
-      prefix: 'EXP',
-      referenceType: 'EXPENSE_CLAIM',
-      referenceId: claim.id,
-      currency: claim.currency,
-      rate: claim.exchange_rate,
-      createdBy: reviewerId,
-      lines: lineInputs.map((l) => ({
-        account_id: l.account_id,
-        description: l.description,
-        debit: l.debit_amount,
-        credit: l.credit_amount,
-        vat: l.vat_amount ?? 0,
-      })),
-    });
-    const before = clone(claim) as unknown as Record<string, unknown>;
-    claim.journal_entry_id = je.id;
-    claim.status = 'approved';
-    claim.reviewed_by = reviewerId;
-    claim.reviewed_at = reviewedAt.toISOString();
-    logAudit(claim.entity_id, reviewerId, 'expense_claims', claim.id, 'UPDATE', before, clone(claim) as unknown as Record<string, unknown>, reviewedAt);
-    if (markPaid) {
-      const paidBefore = clone(claim) as unknown as Record<string, unknown>;
-      claim.status = 'paid';
-      logAudit(claim.entity_id, IDS.aisha, 'expense_claims', claim.id, 'UPDATE', paidBefore, clone(claim) as unknown as Record<string, unknown>, new Date(reviewedAt.getTime() + 2 * 86400000));
-    }
-  };
-
-  const receipt = (entityId: string, userId: string, name: string) =>
-    `${entityId}/${userId}/${name}`;
-
-  const c1 = addClaim({
-    entityId: P, projectId: IDS.p1, submittedBy: IDS.priya, accountCode: '5020',
-    title: 'Taxi to Dubai Mall activation', merchant: 'Careem', date: daysAgo(2, 14), createdAt: daysAgo(2, 18),
-    currency: 'AED', gross: 250, vat: 11.9, receiptPath: receipt(P, IDS.priya, 'receipt-careem.jpg'),
-  });
-  void c1;
-
-  const c2 = addClaim({
-    entityId: P, projectId: IDS.p1, submittedBy: IDS.priya, accountCode: '5030',
-    title: 'Event materials — printing', merchant: 'Al Noor Printing', date: daysAgo(10, 11), createdAt: daysAgo(10, 13),
-    currency: 'AED', gross: 1260, vat: 60, receiptPath: receipt(P, IDS.priya, 'receipt-printing.jpg'),
-  });
-  approveSeed(c2, daysAgo(9, 15), IDS.omar, true);
-
-  const c3 = addClaim({
-    entityId: P, projectId: IDS.p2, submittedBy: IDS.daniel, accountCode: '5020',
-    title: 'Site transport & parking', merchant: 'Salik & RTA', date: daysAgo(19, 8), createdAt: daysAgo(19, 8),
-    currency: 'AED', gross: 180, vat: 0, receiptPath: receipt(P, IDS.daniel, 'receipt-salik.jpg'),
-  });
-  approveSeed(c3, daysAgo(18, 10), IDS.omar, true);
-
-  const c4 = addClaim({
-    entityId: P, projectId: IDS.p3, submittedBy: IDS.priya, accountCode: '5040',
-    title: 'Crew lunch — Sharjah Expo', merchant: 'Talabat', date: daysAgo(21, 13), createdAt: daysAgo(21, 13),
-    currency: 'AED', gross: 420, vat: 20, receiptPath: receipt(P, IDS.priya, 'receipt-talabat.jpg'),
-  });
-  approveSeed(c4, daysAgo(20, 16), IDS.omar, false);
-
-  const c5 = addClaim({
-    entityId: P, projectId: IDS.p2, submittedBy: IDS.daniel, accountCode: '5020',
-    title: 'Fuel reimbursement', merchant: 'ADNOC', date: daysAgo(25, 19), createdAt: daysAgo(25, 19),
-    currency: 'AED', gross: 310, vat: 14.76, receiptPath: null,
-  });
-  {
-    const before = clone(c5) as unknown as Record<string, unknown>;
-    c5.status = 'rejected';
-    c5.reviewed_by = IDS.omar;
-    c5.reviewed_at = daysAgo(24, 9).toISOString();
-    c5.rejection_reason = 'Receipt is missing the vehicle plate number. Please resubmit with the trip log attached.';
-    logAudit(P, IDS.omar, 'expense_claims', c5.id, 'UPDATE', before, clone(c5) as unknown as Record<string, unknown>, daysAgo(24, 9));
-  }
-
-  addClaim({
-    entityId: P, projectId: IDS.p2, submittedBy: IDS.daniel, accountCode: '5020',
-    title: 'Metro & taxi — Yas Marina', merchant: 'Careem', date: daysAgo(1, 12), createdAt: daysAgo(1, 18),
-    currency: 'AED', gross: 145, vat: 6.9, receiptPath: receipt(P, IDS.daniel, 'receipt-careem-2.jpg'),
-  });
-
-  addClaim({
-    entityId: P, projectId: IDS.p1, submittedBy: IDS.priya, accountCode: '5040',
-    title: 'Activation crew water & ice', merchant: 'Zoom', date: daysAgo(1, 15), createdAt: daysAgo(1, 20),
-    currency: 'AED', gross: 95, vat: 4.52, receiptPath: receipt(P, IDS.priya, 'receipt-zoom.jpg'),
-  });
-
-  addClaim({
-    entityId: C, projectId: IDS.p4, submittedBy: IDS.omar, accountCode: '5020',
-    title: 'Client workshop venue deposit', merchant: 'Emirates Golf Club', date: daysAgo(3, 10), createdAt: daysAgo(3, 10),
-    currency: 'USD', gross: 525, vat: 25, receiptPath: null,
-  });
-
-  /* ------------------------------- Shifts ------------------------------- */
-
-  const addShift = (s: {
-    entityId: string;
-    projectId: string;
-    staffId: string;
-    dayOffset: number;
-    startHour: number;
-    endHour: number;
-    startMinute?: number;
-    endMinute?: number;
-    status: ShiftStatus;
-    clockInAt?: Date | null;
-    clockOutAt?: Date | null;
-    lat?: number | null;
-    lng?: number | null;
-    sales?: number;
-    notes?: string | null;
-  }) => {
-    const base = daysAgo(s.dayOffset);
-    const start = new Date(base);
-    start.setHours(s.startHour, s.startMinute ?? 0, 0, 0);
-    const end = new Date(base);
-    end.setHours(s.endHour, s.endMinute ?? 0, 0, 0);
-    const shift: WorkforceShift = {
-      id: uid(),
-      entity_id: s.entityId,
-      project_id: s.projectId,
-      staff_id: s.staffId,
-      shift_date: localDate(base),
-      start_time: start.toISOString(),
-      end_time: end.toISOString(),
-      status: s.status,
-      clock_in_at: s.clockInAt ? s.clockInAt.toISOString() : null,
-      clock_in_lat: s.clockInAt ? (s.lat ?? null) : null,
-      clock_in_lng: s.clockInAt ? (s.lng ?? null) : null,
-      clock_out_at: s.clockOutAt ? s.clockOutAt.toISOString() : null,
-      clock_out_lat: s.clockOutAt ? (s.lat ?? null) : null,
-      clock_out_lng: s.clockOutAt ? (s.lng ?? null) : null,
-      sales_reported: s.sales ?? 0,
-      field_notes: s.notes ?? null,
-      created_at: new Date(start.getTime() - 3 * 86400000).toISOString(),
-    };
-    state.shifts.push(shift);
-  };
-
-  const clockAt = (dayOffset: number, hour: number, minute = 0) => {
-    const d = daysAgo(dayOffset);
-    d.setHours(hour, minute, 0, 0);
-    return d;
-  };
-
-  addShift({
-    entityId: P, projectId: IDS.p1, staffId: IDS.priya, dayOffset: 1, startHour: 9, endHour: 17, status: 'completed',
-    clockInAt: clockAt(1, 9, 1), clockOutAt: clockAt(1, 17, 5), lat: 25.1972, lng: 55.2744, sales: 18500,
-    notes: 'Strong footfall in the evening; 2 demo units sold.',
-  });
-  addShift({
-    entityId: P, projectId: IDS.p1, staffId: IDS.priya, dayOffset: 0, startHour: 9, endHour: 17, status: 'checked_in',
-    clockInAt: clockAt(0, 8, 58), lat: 25.1974, lng: 55.2741, sales: 0, notes: 'Checked in at the main atrium stand.',
-  });
-  addShift({
-    entityId: P, projectId: IDS.p2, staffId: IDS.daniel, dayOffset: 0, startHour: 14, endHour: 22, status: 'scheduled',
-    notes: 'Report to the North Gate supervisor.',
-  });
-  addShift({
-    entityId: P, projectId: IDS.p2, staffId: IDS.daniel, dayOffset: 2, startHour: 14, endHour: 22, status: 'completed',
-    clockInAt: clockAt(2, 13, 55), clockOutAt: clockAt(2, 22, 3), lat: 24.4675, lng: 54.6033, sales: 12400,
-    notes: 'Fan zone booth restocked twice.',
-  });
-  addShift({
-    entityId: P, projectId: IDS.p3, staffId: IDS.priya, dayOffset: -2, startHour: 10, endHour: 18, status: 'scheduled',
-    notes: 'Sharjah Expo Hall 3 — pop-up stand.',
-  });
-  addShift({
-    entityId: P, projectId: IDS.p2, staffId: IDS.daniel, dayOffset: 5, startHour: 14, endHour: 22, status: 'cancelled',
-    notes: 'Event postponed due to weather.',
-  });
-
-  // Deterministic ordering: newest first
-  state.auditLogs.sort((a, b) => b.created_at.localeCompare(a.created_at));
-
-  void daysAhead;
-  void now;
-  return state;
 }
+
 
 /* ------------------------------ persistence ------------------------------ */
 
@@ -744,10 +141,16 @@ function load(): DemoState {
         }
       }
     } catch {
-      // fall through to reseed
+      // fall through to a fresh, empty sandbox
+    }
+    // Purge older demo sandboxes that were pre-filled with seeded dummy data.
+    try {
+      for (const key of LEGACY_STORAGE_KEYS) window.localStorage.removeItem(key);
+    } catch {
+      /* ignore */
     }
   }
-  cache = seedDemoState();
+  cache = createEmptyState();
   persist();
   return cache;
 }
@@ -811,7 +214,7 @@ export const demoBackend: Backend = {
     const state = load();
     const profile = state.profiles.find((p) => p.email.toLowerCase() === email.trim().toLowerCase());
     if (!profile) {
-      throw new Error('No demo account matches that email. Pick one of the demo personas below.');
+      throw new Error('No demo account matches that email. Use the sandbox button above or demo@nexledger.demo.');
     }
     state.sessionUserId = profile.id;
     persist();
@@ -821,7 +224,7 @@ export const demoBackend: Backend = {
   },
 
   async signUp(): Promise<AuthContext> {
-    throw new Error('Sign-up requires a connected Supabase project. Use a demo persona below to explore.');
+    throw new Error('Sign-up requires a connected Supabase project. Use the sandbox button above to explore locally.');
   },
 
   async signOut(): Promise<void> {
@@ -833,11 +236,11 @@ export const demoBackend: Backend = {
   async switchDemoUser(userId: string): Promise<AuthContext> {
     const state = load();
     const profile = state.profiles.find((p) => p.id === userId);
-    if (!profile) throw new Error('Demo persona not found.');
+    if (!profile) throw new Error('Demo account not found.');
     state.sessionUserId = profile.id;
     persist();
     const ctx = await this.getAuthContext();
-    if (!ctx) throw new Error('Unable to switch demo persona.');
+    if (!ctx) throw new Error('Unable to switch demo account.');
     return ctx;
   },
 

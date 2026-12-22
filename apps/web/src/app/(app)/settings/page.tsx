@@ -80,14 +80,14 @@ export default function SettingsPage() {
   const handleResetDemo = async () => {
     if (!api.resetDemo) return;
     const ok = window.confirm(
-      'Reset the demo sandbox? All changes you made in this browser (new claims, journals, entities) will be replaced with the original seeded data, and you will be signed out.',
+      'Wipe the browser sandbox? Every entity, account, journal, claim, project and shift stored in this browser will be deleted and you will be signed out. Your Supabase project is not touched.',
     );
     if (!ok) return;
     setResetting(true);
     try {
       await api.resetDemo();
       await refreshAuth();
-      toast.success('Demo data reset to its seeded state');
+      toast.success('Sandbox wiped — you are back to an empty workspace');
       router.replace('/login');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to reset demo data');
@@ -223,7 +223,7 @@ export default function SettingsPage() {
               </CardTitle>
               <CardDescription>
                 {demo
-                  ? 'No Supabase credentials detected — all data is seeded and persisted in this browser.'
+                  ? 'No Supabase credentials detected — the sandbox starts empty and everything you create is saved in this browser only.'
                   : 'Live Postgres with row-level security, RPCs, storage and realtime.'}
               </CardDescription>
             </CardHeader>
@@ -231,10 +231,11 @@ export default function SettingsPage() {
               {demo ? (
                 <>
                   <p>
-                    Data is stored in <code className="rounded bg-muted px-1">localStorage</code> under the key{' '}
-                    <code className="rounded bg-muted px-1">nexledger.demo.v3</code>. The demo backend mirrors the RLS
-                    policies, <code className="rounded bg-muted px-1">post_journal_entry()</code>, the auto-post trigger and
-                    reporting views so behaviour matches production.
+                    Nothing is pre-seeded. Data you create is stored in <code className="rounded bg-muted px-1">localStorage</code>{' '}
+                    under the key <code className="rounded bg-muted px-1">nexledger.demo.v4</code>. The sandbox mirrors the
+                    RLS policies, <code className="rounded bg-muted px-1">post_journal_entry()</code>, the auto-post trigger
+                    and reporting views so behaviour matches production. All dummy data lives in Supabase — follow{' '}
+                    <code className="rounded bg-muted px-1">SUPABASE_LEARN.md</code> to set it up.
                   </p>
                   <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900">
                     <p className="font-semibold">Switch to the live backend</p>
@@ -269,17 +270,17 @@ export default function SettingsPage() {
             <Card className="border-rose-200">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-rose-800">
-                  <AlertTriangle className="size-4" /> Reset demo data
+                  <AlertTriangle className="size-4" /> Wipe sandbox data
                 </CardTitle>
                 <CardDescription>
-                  Restore the original seeded entities, chart of accounts, journal entries, claims and shifts. Your own
-                  changes in this browser will be lost.
+                  Delete everything stored in this browser (entities, chart of accounts, journals, claims, projects and
+                  shifts) and start again from an empty sandbox. Your Supabase project is not affected.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <Button variant="destructive" onClick={handleResetDemo} disabled={resetting} className="w-full">
                   {resetting ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-                  Reset demo sandbox
+                  Wipe sandbox &amp; sign out
                 </Button>
               </CardContent>
             </Card>

@@ -61,48 +61,42 @@ The UI (`can(role, permission)` in `@nexledger/shared`) and Postgres RLS policie
 
 ### 1. Demo Sandbox mode (default — zero configuration)
 
-With no Supabase environment variables the web app runs entirely in the browser. The demo backend (`apps/web/src/lib/api/demo.ts`) mirrors the real backend: it seeds two entities, chart of accounts, posted journals, claims, shifts and projects, persists to `localStorage` (`nexledger.demo.v3`), enforces the same RBAC checks, auto-posts claim journals on approval and computes the reporting views.
+With no Supabase environment variables the web app runs entirely in the browser. The demo backend (`apps/web/src/lib/api/demo.ts`) **starts empty — no dummy data is pre-seeded into `localStorage`** (`nexledger.demo.v4`). The only thing that exists is a single browser-only sign-in identity (**Demo Owner**, `demo@nexledger.demo`) so you can get in, create your first entity and try the features. The demo backend still mirrors the real backend: RBAC checks, auto-posting claim journals on approval and the reporting views.
 
 ```bash
 npm install
 npm run dev          # http://localhost:3000
 ```
 
-On the login screen pick a persona (or switch at any time from the **Demo Sandbox** pill in the top bar):
+1. On the login screen click **Demo Owner →** (or sign in with `demo@nexledger.demo` and any password).
+2. You land on the onboarding screen → **Create my first entity**. A fresh VAT-ready chart of accounts is created for it (nothing else).
+3. From there everything is yours: add accounts, post manual journals, submit claims, approve them, schedule shifts. It all lives in this browser's `localStorage`.
+4. Use **Demo Sandbox** (top bar) → **Wipe sandbox data & sign out**, or **Settings → Wipe sandbox data**, to start again from an empty workspace.
 
-| Persona | Email | Role | Entity |
-| --- | --- | --- | --- |
-| **Aisha Khan** | `aisha@nexledger.demo` | Owner / Finance Admin | Pulse Event Activations (AED) and NexLedger Consulting (USD) |
-| **Omar Hassan** | `omar@nexledger.demo` | Project Manager (Pulse) / Finance Admin (Consulting) | Pulse Event Activations / NexLedger Consulting |
-| **Priya Nair** | `priya@nexledger.demo` | Field Staff | Pulse Event Activations |
-
-> Daniel Okafor (`daniel@nexledger.demo`, Field Staff) also exists in the demo data but is not listed as a quick-login persona.
-
-Any password works for email sign-in in demo mode (`signIn` looks up the demo email only). A good 10-minute walkthrough:
-
-1. Sign in as **Priya** → Dashboard → submit an expense claim with a receipt.
-2. Switch to **Aisha** (or Omar) → Approvals → open the claim → inspect the receipt and ledger preview → **Approve & post**. Open the General Ledger / Reports to see the new entry and updated VAT position.
-3. Post a manual journal from **New Journal Entry** using a template (e.g. client invoice with 5% VAT) and check the Trial Balance / P&L / Balance Sheet / VAT tabs.
-4. Switch to **Omar** to see the Project Manager view (no audit trail, no manual journals, can approve claims and manage shifts).
-5. Use **Settings → Reset demo sandbox** to restore the seeded state.
+All the sample/dummy data (Pulse Event Activations, NexLedger Consulting, seeded journals, claims, shifts and the four demo users) now lives **only in Supabase** — see `packages/database/supabase/seed.sql`. Follow [`SUPABASE_LEARN.md`](SUPABASE_LEARN.md) for a step-by-step, fresher-friendly walkthrough of creating every table, function, RPC, trigger, view and RLS policy in Supabase and loading that dummy data directly there.
 
 To force demo mode even when Supabase variables exist, set `NEXT_PUBLIC_FORCE_DEMO=true`.
 
 ### 2. Connected Supabase mode
 
+> New to Supabase? Follow [`SUPABASE_LEARN.md`](SUPABASE_LEARN.md) — it explains every SQL file, how to run them in the Supabase Dashboard SQL Editor one by one, how to verify each step and how to test RLS.
+
 1. Create a Supabase project (or use the Supabase CLI locally — `supabase start` via Docker).
-2. Apply the database migrations and seed — see [`packages/database/README.md`](packages/database/README.md):
-   ```bash
-   supabase link --project-ref <your-project-ref> --workdir packages/database
-   npm run db:push        # supabase db push --workdir packages/database
-   ```
-   For local Supabase, `npm run db:reset` applies migrations + `seed.sql`.
+2. Apply the database migrations and dummy data (seed):
+   - **Dashboard (no CLI needed):** SQL Editor → run the 5 files in `packages/database/supabase/migrations/` in filename order → run `packages/database/supabase/seed.sql`.
+   - **CLI:** see [`packages/database/README.md`](packages/database/README.md).
+     ```bash
+     supabase link --project-ref <your-project-ref> --workdir packages/database
+     npm run db:push        # supabase db push --workdir packages/database
+     ```
+     For local Supabase, `npm run db:reset` applies migrations + `seed.sql`.
 3. Create `apps/web/.env.local` (copy `apps/web/.env.example`):
    ```env
    NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
    ```
 4. Restart `npm run dev`. The login screen now shows email/password sign-in and sign-up; the app automatically uses the Supabase backend (`apps/web/src/lib/api/supabase.ts`): Auth, RLS-protected tables, `post_journal_entry` / `create_entity_with_default_coa` RPCs, the auto-post trigger, private `receipts` storage bucket with signed URLs, and Realtime invalidation for `expense_claims`, `workforce_shifts` and `journal_entries`.
+5. Sign in as a seeded user (e.g. `aisha@nexledger.demo` / `Demo@1234`) to see the dummy data. In connected mode you can switch between the four seeded accounts to experience each role — Owners/Finance Admins approve claims and post journals, Project Managers approve claims and manage projects/shifts, Field Staff submit claims and view their own shifts.
 
 Seeded Supabase accounts (from `packages/database/supabase/seed.sql`):
 

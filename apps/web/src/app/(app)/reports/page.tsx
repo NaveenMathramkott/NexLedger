@@ -162,7 +162,13 @@ export default function ReportsPage() {
   const balanceSheetRows = (section: 'assets' | 'liabilities' | 'equity') => {
     const lines = balanceSheet[section];
     if (lines.length === 0)
-      return <p className="px-3.5 py-4 text-xs text-muted-foreground">No balances in this section yet.</p>;
+      return (
+        <tr className="border-t border-border/60">
+          <td colSpan={3} className="px-3.5 py-4 text-xs text-muted-foreground">
+            No balances in this section yet.
+          </td>
+        </tr>
+      );
     return lines.map((l) => (
       <tr key={`${section}-${l.code}-${l.name}`} className="border-t border-border/60">
         <td className="w-16 px-3.5 py-2.5 font-mono text-xs text-muted-foreground">{l.code}</td>

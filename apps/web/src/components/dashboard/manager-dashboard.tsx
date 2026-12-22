@@ -181,11 +181,11 @@ export function ManagerDashboard() {
           tone="indigo"
           loading={loading}
           hint={
-            <span className="inline-flex items-center gap-2">
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
+            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
                 {metrics.margin.toFixed(1)}% margin
               </span>
-              <span>Expenses {formatMoney(metrics.expenses, currency, { compact: true })}</span>
+              <span className="whitespace-nowrap">Expenses {formatMoney(metrics.expenses, currency, { compact: true })}</span>
             </span>
           }
         />

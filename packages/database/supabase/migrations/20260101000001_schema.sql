@@ -2,8 +2,8 @@
 -- NexLedger — 0001: Extensions, Enums, Core Multi-Entity, Ledger, Workforce
 -- ============================================================================
 
--- Enable required extensions
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- Note: gen_random_uuid() is built into PostgreSQL 13+ (no extension needed).
+-- pgcrypto is enabled in seed.sql only, because it is needed for password hashing there.
 
 -- Custom Enum Types
 DO $$ BEGIN
@@ -66,7 +66,7 @@ CREATE TRIGGER on_auth_user_created
 -- 2. Business Entities (Multi-Company / Multi-Branch Support)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.entities (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
     legal_name TEXT,
     trn_number TEXT, -- UAE Tax Registration Number (15 digits)
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS public.entities (
 -- 3. Entity Memberships & Role-Based Access Control (RBAC)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.entity_members (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     entity_id UUID NOT NULL REFERENCES public.entities(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     role public.entity_role NOT NULL DEFAULT 'field_staff',
@@ -97,7 +97,7 @@ CREATE INDEX IF NOT EXISTS idx_entity_members_entity ON public.entity_members(en
 -- 4. Chart of Accounts (COA)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.chart_of_accounts (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     entity_id UUID NOT NULL REFERENCES public.entities(id) ON DELETE CASCADE,
     code VARCHAR(20) NOT NULL,
     name TEXT NOT NULL,
@@ -114,7 +114,7 @@ CREATE INDEX IF NOT EXISTS idx_coa_entity ON public.chart_of_accounts(entity_id)
 -- 5. Journal Entries (Header)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.journal_entries (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     entity_id UUID NOT NULL REFERENCES public.entities(id) ON DELETE CASCADE,
     entry_number TEXT NOT NULL,
     entry_date DATE NOT NULL DEFAULT CURRENT_DATE,
@@ -135,7 +135,7 @@ CREATE INDEX IF NOT EXISTS idx_je_entity_date ON public.journal_entries(entity_i
 -- 6. Journal Lines (Double-Entry Debit & Credit Rows)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.journal_lines (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     journal_entry_id UUID NOT NULL REFERENCES public.journal_entries(id) ON DELETE CASCADE,
     entity_id UUID NOT NULL REFERENCES public.entities(id) ON DELETE CASCADE,
     account_id UUID NOT NULL REFERENCES public.chart_of_accounts(id) ON DELETE RESTRICT,
@@ -161,7 +161,7 @@ CREATE INDEX IF NOT EXISTS idx_jl_entity ON public.journal_lines(entity_id);
 -- 7. Projects / Client Campaigns
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.projects (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     entity_id UUID NOT NULL REFERENCES public.entities(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     client_name TEXT NOT NULL,
@@ -177,7 +177,7 @@ CREATE TABLE IF NOT EXISTS public.projects (
 -- 8. Workforce Shifts & GPS Attendance
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.workforce_shifts (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     entity_id UUID NOT NULL REFERENCES public.entities(id) ON DELETE CASCADE,
     project_id UUID NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
     staff_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -203,7 +203,7 @@ CREATE INDEX IF NOT EXISTS idx_shifts_entity ON public.workforce_shifts(entity_i
 -- 9. Staff Expense Claims & Reimbursements
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.expense_claims (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     entity_id UUID NOT NULL REFERENCES public.entities(id) ON DELETE CASCADE,
     project_id UUID REFERENCES public.projects(id) ON DELETE SET NULL,
     submitted_by UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -232,7 +232,7 @@ CREATE INDEX IF NOT EXISTS idx_claims_user ON public.expense_claims(submitted_by
 -- 10. Immutable Audit Logs
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.audit_logs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     entity_id UUID NOT NULL,
     actor_id UUID REFERENCES public.profiles(id),
     table_name TEXT NOT NULL,
@@ -246,23 +246,42 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
 CREATE INDEX IF NOT EXISTS idx_audit_entity ON public.audit_logs(entity_id, created_at DESC);
 
 -- Generic Audit Trigger Function
+-- NOTE: OLD is not assigned during INSERT and NEW is not assigned during DELETE.
+-- Touching the unassigned record raises "record is not assigned yet", so we
+-- branch on TG_OP first and only read NEW or OLD when it actually exists.
 CREATE OR REPLACE FUNCTION public.log_audit_event()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER SET search_path = public
 AS $$
+DECLARE
+    v_entity_id UUID;
+    v_record_id UUID;
+    v_old_data JSONB := NULL;
+    v_new_data JSONB := NULL;
 BEGIN
+    IF TG_OP = 'DELETE' THEN
+        v_entity_id := OLD.entity_id;
+        v_record_id := OLD.id;
+        v_old_data := to_jsonb(OLD);
+    ELSIF TG_OP = 'UPDATE' THEN
+        v_entity_id := NEW.entity_id;
+        v_record_id := NEW.id;
+        v_old_data := to_jsonb(OLD);
+        v_new_data := to_jsonb(NEW);
+    ELSE -- INSERT
+        v_entity_id := NEW.entity_id;
+        v_record_id := NEW.id;
+        v_new_data := to_jsonb(NEW);
+    END IF;
+
     INSERT INTO public.audit_logs (entity_id, actor_id, table_name, record_id, action, old_data, new_data)
-    VALUES (
-        COALESCE(NEW.entity_id, OLD.entity_id),
-        auth.uid(),
-        TG_TABLE_NAME,
-        COALESCE(NEW.id, OLD.id),
-        TG_OP,
-        CASE WHEN TG_OP IN ('UPDATE', 'DELETE') THEN to_jsonb(OLD) ELSE NULL END,
-        CASE WHEN TG_OP IN ('INSERT', 'UPDATE') THEN to_jsonb(NEW) ELSE NULL END
-    );
-    RETURN COALESCE(NEW, OLD);
+    VALUES (v_entity_id, auth.uid(), TG_TABLE_NAME, v_record_id, TG_OP, v_old_data, v_new_data);
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
 END;
 $$;
 

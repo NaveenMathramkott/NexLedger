@@ -1,11 +1,13 @@
-'use client';
+"use client";
 
-import { createBrowserClient } from '@supabase/ssr';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
-const forceDemo = process.env.NEXT_PUBLIC_FORCE_DEMO === 'true';
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+const forceDemo = process.env.NEXT_PUBLIC_FORCE_DEMO === "true";
+
+console.log("data", url, anonKey, forceDemo);
 
 export const hasSupabaseEnv = Boolean(url && anonKey);
 export const isDemoMode = forceDemo || !hasSupabaseEnv;
@@ -17,7 +19,11 @@ export function getSupabase(): SupabaseClient | null {
   if (isDemoMode || !url || !anonKey) return null;
   if (!browserClient) {
     browserClient = createBrowserClient(url, anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
     });
   }
   return browserClient;

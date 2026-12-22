@@ -44,7 +44,7 @@ BEGIN
     END IF;
 
     -- Generate sequential-style entry number
-    v_entry_number := 'JE-' || TO_CHAR(p_entry_date, 'YYYYMMDD') || '-' || UPPER(SUBSTRING(uuid_generate_v4()::TEXT, 1, 6));
+    v_entry_number := 'JE-' || TO_CHAR(p_entry_date, 'YYYYMMDD') || '-' || UPPER(SUBSTRING(gen_random_uuid()::TEXT, 1, 6));
 
     -- Insert Journal Header
     INSERT INTO public.journal_entries (
@@ -92,10 +92,17 @@ $$;
 -- ---------------------------------------------------------------------------
 -- B. create_entity_with_default_coa (One-Click Company Onboarding)
 -- ---------------------------------------------------------------------------
+-- Drop the older 3-argument version if this file is re-run, so PostgREST
+-- never has to choose between two overloads.
+DROP FUNCTION IF EXISTS public.create_entity_with_default_coa(TEXT, CHAR(3), TEXT);
+
 CREATE OR REPLACE FUNCTION public.create_entity_with_default_coa(
     p_name TEXT,
     p_base_currency CHAR(3) DEFAULT 'AED',
-    p_trn_number TEXT DEFAULT NULL
+    p_trn_number TEXT DEFAULT NULL,
+    p_legal_name TEXT DEFAULT NULL,
+    p_country_code CHAR(2) DEFAULT 'AE',
+    p_default_vat_rate NUMERIC DEFAULT 5.00
 )
 RETURNS UUID
 LANGUAGE plpgsql
@@ -108,8 +115,16 @@ BEGIN
         RAISE EXCEPTION 'Authentication required.';
     END IF;
 
-    INSERT INTO public.entities (name, base_currency, trn_number, created_by)
-    VALUES (p_name, COALESCE(p_base_currency, 'AED'), p_trn_number, auth.uid())
+    INSERT INTO public.entities (name, legal_name, base_currency, trn_number, country_code, default_vat_rate, created_by)
+    VALUES (
+        p_name,
+        p_legal_name,
+        COALESCE(p_base_currency, 'AED'),
+        p_trn_number,
+        COALESCE(p_country_code, 'AE'),
+        COALESCE(p_default_vat_rate, 5.00),
+        auth.uid()
+    )
     RETURNING id INTO v_entity_id;
 
     -- Add creator as Owner

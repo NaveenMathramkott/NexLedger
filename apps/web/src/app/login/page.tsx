@@ -214,11 +214,11 @@ export default function LoginPage() {
           </div>
 
           <h2 className="text-[26px] font-semibold tracking-tight text-foreground">
-            {DEMO_MODE ? 'Step into the sandbox' : mode === 'signin' ? 'Welcome back' : 'Create your account'}
+            {DEMO_MODE ? 'Start with a clean sandbox' : mode === 'signin' ? 'Welcome back' : 'Create your account'}
           </h2>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {DEMO_MODE
-              ? 'Pick a persona to experience NexLedger exactly as that role would. No sign-up, no backend needed.'
+              ? 'An empty browser workspace — nothing is pre-seeded. Step in, create your first entity, and explore every feature. No sign-up, no backend needed.'
               : mode === 'signin'
                 ? 'Sign in with your NexLedger account to access your entities.'
                 : 'Create an account, then set up your first entity in seconds.'}
@@ -262,8 +262,10 @@ export default function LoginPage() {
                   )}
                 </button>
               ))}
-              <p className="pt-1 text-center text-[11px] text-muted-foreground">
-                Personas can be switched at any time from the top bar. Demo data is seeded in your browser.
+              <p className="pt-1 text-center text-[11px] leading-relaxed text-muted-foreground">
+                Your sandbox lives only in this browser (<code className="rounded bg-muted px-1">localStorage</code>). All
+                dummy data belongs in Supabase — see <code className="rounded bg-muted px-1">SUPABASE_LEARN.md</code>. Wipe
+                the sandbox any time from the top bar or Settings.
               </p>
             </div>
           )}
@@ -298,7 +300,9 @@ export default function LoginPage() {
               <form onSubmit={signInForm.handleSubmit(onSignIn)} className="space-y-4">
                 {DEMO_MODE && (
                   <p className="text-xs font-medium text-muted-foreground">
-                    Or sign in with a demo email <span className="font-normal">(any password works)</span>
+                    Or sign in with the demo email{' '}
+                    <code className="rounded bg-muted px-1 font-mono text-[11px]">demo@nexledger.demo</code>{' '}
+                    <span className="font-normal">(any password works)</span>
                   </p>
                 )}
                 <div className="space-y-1.5">
@@ -309,7 +313,7 @@ export default function LoginPage() {
                       id="email"
                       type="email"
                       autoComplete="email"
-                      placeholder={DEMO_MODE ? 'aisha@nexledger.demo' : 'you@company.com'}
+                      placeholder={DEMO_MODE ? 'demo@nexledger.demo' : 'you@company.com'}
                       className="h-10 pl-9"
                       {...signInForm.register('email')}
                     />

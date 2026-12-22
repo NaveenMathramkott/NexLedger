@@ -119,6 +119,9 @@ export const supabaseBackend: Backend = {
         p_name: input.name.trim(),
         p_base_currency: (input.base_currency || 'AED').toUpperCase(),
         p_trn_number: input.trn_number?.trim() || null,
+        p_legal_name: input.legal_name?.trim() || null,
+        p_country_code: (input.country_code || 'AE').toUpperCase(),
+        p_default_vat_rate: input.default_vat_rate ?? 5,
       }),
     );
     return id;

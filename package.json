@@ -1,0 +1,22 @@
+{
+  "name": "nexledger",
+  "private": true,
+  "version": "1.0.0",
+  "description": "NexLedger — Multi-Entity, Multi-Currency ERP & Workforce Operations Platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @nexledger/web",
+    "build": "npm run build -w @nexledger/web",
+    "start": "npm run start -w @nexledger/web",
+    "typecheck": "npm run typecheck -w @nexledger/web",
+    "db:push": "supabase db push --workdir packages/database",
+    "db:reset": "supabase db reset --workdir packages/database",
+    "db:start": "supabase start --workdir packages/database"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

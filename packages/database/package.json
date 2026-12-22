@@ -1,0 +1,11 @@
+{
+  "name": "@nexledger/database",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NexLedger Supabase SQL migrations, RLS, RPCs, views and seed data",
+  "scripts": {
+    "db:push": "supabase db push --workdir .",
+    "db:reset": "supabase db reset --workdir .",
+    "db:start": "supabase start --workdir ."
+  }
+}

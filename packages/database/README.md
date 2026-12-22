@@ -74,10 +74,12 @@ In `apps/web/.env.local`:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
+# or, on older projects:
+# NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
 ```
 
-Restart the dev server. The app switches from Demo Sandbox mode to Supabase automatically when both variables are present (set `NEXT_PUBLIC_FORCE_DEMO=true` to override).
+Restart the dev server. The web app is Supabase-only — both variables are required, and the login screen shows a configuration warning if they are missing.
 
 ### Notes & caveats
 

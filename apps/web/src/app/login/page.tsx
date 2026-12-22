@@ -8,14 +8,13 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpenCheck,
-  Building2,
-  FlaskConical,
   Landmark,
   Loader2,
   Lock,
   Mail,
   ReceiptText,
   ShieldCheck,
+  TriangleAlert,
   UserRound,
   Zap,
 } from 'lucide-react';
@@ -26,8 +25,8 @@ import {
   type LoginInput,
   type SignUpInput,
 } from '@nexledger/shared';
-import { api, DEMO_MODE } from '@/lib/api';
-import { DEMO_ACCOUNTS } from '@/lib/api/demo';
+import { api } from '@/lib/api';
+import { hasSupabaseEnv } from '@/lib/supabase/client';
 import { useApp } from '@/lib/app-context';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -59,10 +58,9 @@ const FEATURES = [
 
 export default function LoginPage() {
   const router = useRouter();
-  const { auth, loading, refreshAuth, switchDemoUser } = useApp();
+  const { auth, loading, refreshAuth } = useApp();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [submitting, setSubmitting] = useState(false);
-  const [personaBusy, setPersonaBusy] = useState<string | null>(null);
 
   const signInForm = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -106,20 +104,6 @@ export default function LoginPage() {
       toast.error(err instanceof Error ? err.message : 'Unable to create account');
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handlePersona = async (userId: string, name: string) => {
-    if (!switchDemoUser || personaBusy) return;
-    setPersonaBusy(userId);
-    try {
-      await switchDemoUser(userId);
-      toast.success(`Signed in as ${name}`);
-      afterAuth();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to start demo session');
-    } finally {
-      setPersonaBusy(null);
     }
   };
 
@@ -189,13 +173,13 @@ export default function LoginPage() {
       {/* Auth panel */}
       <section className="relative flex flex-1 flex-col items-center justify-center px-5 py-10 sm:px-8">
         <div className="absolute right-5 top-5 flex items-center gap-2">
-          {DEMO_MODE ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-800">
-              <FlaskConical className="size-3.5" /> Demo Sandbox Mode
-            </span>
-          ) : (
+          {hasSupabaseEnv ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
               <span className="size-2 rounded-full bg-emerald-500" /> Supabase connected
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700">
+              <TriangleAlert className="size-3.5" /> Supabase not configured
             </span>
           )}
         </div>
@@ -214,97 +198,55 @@ export default function LoginPage() {
           </div>
 
           <h2 className="text-[26px] font-semibold tracking-tight text-foreground">
-            {DEMO_MODE ? 'Start with a clean sandbox' : mode === 'signin' ? 'Welcome back' : 'Create your account'}
+            {mode === 'signin' ? 'Welcome back' : 'Create your account'}
           </h2>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            {DEMO_MODE
-              ? 'An empty browser workspace — nothing is pre-seeded. Step in, create your first entity, and explore every feature. No sign-up, no backend needed.'
-              : mode === 'signin'
-                ? 'Sign in with your NexLedger account to access your entities.'
-                : 'Create an account, then set up your first entity in seconds.'}
+            {mode === 'signin'
+              ? 'Sign in with your NexLedger account to access your entities.'
+              : 'Create an account, then set up your first entity in seconds.'}
           </p>
 
-          {DEMO_MODE && (
-            <div className="mt-6 space-y-2.5">
-              {DEMO_ACCOUNTS.map((a) => (
-                <button
-                  key={a.userId}
-                  type="button"
-                  disabled={Boolean(personaBusy)}
-                  onClick={() => void handlePersona(a.userId, a.name)}
-                  className={cn(
-                    'group flex w-full cursor-pointer items-center gap-3.5 rounded-xl border border-border bg-card p-3.5 text-left shadow-xs transition-all hover:border-teal-300 hover:shadow-md hover:shadow-teal-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-60',
-                  )}
-                >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-sm font-bold text-teal-700 ring-1 ring-teal-600/10">
-                    {a.name
-                      .split(' ')
-                      .map((p) => p[0])
-                      .join('')}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-foreground">{a.name}</span>
-                      <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700">
-                        {a.roleLabel}
-                      </span>
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">{a.tagline}</span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground/80">
-                      <Building2 className="mr-1 inline size-3" />
-                      {a.entityName} · {a.email}
-                    </span>
-                  </span>
-                  {personaBusy === a.userId ? (
-                    <Loader2 className="size-4 shrink-0 animate-spin text-primary" />
-                  ) : (
-                    <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                  )}
-                </button>
-              ))}
-              <p className="pt-1 text-center text-[11px] leading-relaxed text-muted-foreground">
-                Your sandbox lives only in this browser (<code className="rounded bg-muted px-1">localStorage</code>). All
-                dummy data belongs in Supabase — see <code className="rounded bg-muted px-1">SUPABASE_LEARN.md</code>. Wipe
-                the sandbox any time from the top bar or Settings.
+          {!hasSupabaseEnv && (
+            <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] leading-relaxed text-rose-900">
+              <p className="flex items-center gap-1.5 font-semibold">
+                <TriangleAlert className="size-3.5" /> Backend not configured
+              </p>
+              <p className="mt-1">
+                Add <code className="rounded bg-white/60 px-1">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
+                <code className="rounded bg-white/60 px-1">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> (or{' '}
+                <code className="rounded bg-white/60 px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>) to{' '}
+                <code className="rounded bg-white/60 px-1">apps/web/.env.local</code>, then restart the dev server.
+                Follow <code className="rounded bg-white/60 px-1">SUPABASE_LEARN.md</code> to create the schema and data.
               </p>
             </div>
           )}
 
-          <div className={cn('mt-7', DEMO_MODE && 'border-t border-dashed border-border pt-6')}>
-            {!DEMO_MODE && (
-              <div className="mb-5 inline-flex rounded-xl bg-muted p-1">
-                <button
-                  type="button"
-                  onClick={() => setMode('signin')}
-                  className={cn(
-                    'cursor-pointer rounded-lg px-4 py-1.5 text-sm font-medium transition-all',
-                    mode === 'signin' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode('signup')}
-                  className={cn(
-                    'cursor-pointer rounded-lg px-4 py-1.5 text-sm font-medium transition-all',
-                    mode === 'signup' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  Create account
-                </button>
-              </div>
-            )}
+          <div className="mt-7">
+            <div className="mb-5 inline-flex rounded-xl bg-muted p-1">
+              <button
+                type="button"
+                onClick={() => setMode('signin')}
+                className={cn(
+                  'cursor-pointer rounded-lg px-4 py-1.5 text-sm font-medium transition-all',
+                  mode === 'signin' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('signup')}
+                className={cn(
+                  'cursor-pointer rounded-lg px-4 py-1.5 text-sm font-medium transition-all',
+                  mode === 'signup' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                Create account
+              </button>
+            </div>
 
             {mode === 'signin' && (
               <form onSubmit={signInForm.handleSubmit(onSignIn)} className="space-y-4">
-                {DEMO_MODE && (
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Or sign in with the demo email{' '}
-                    <code className="rounded bg-muted px-1 font-mono text-[11px]">demo@nexledger.demo</code>{' '}
-                    <span className="font-normal">(any password works)</span>
-                  </p>
-                )}
                 <div className="space-y-1.5">
                   <Label htmlFor="email">Work email</Label>
                   <div className="relative">
@@ -313,7 +255,7 @@ export default function LoginPage() {
                       id="email"
                       type="email"
                       autoComplete="email"
-                      placeholder={DEMO_MODE ? 'demo@nexledger.demo' : 'you@company.com'}
+                      placeholder="you@company.com"
                       className="h-10 pl-9"
                       {...signInForm.register('email')}
                     />
@@ -341,12 +283,12 @@ export default function LoginPage() {
                 </div>
                 <Button type="submit" size="lg" className="h-10 w-full" disabled={submitting}>
                   {submitting ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
-                  {DEMO_MODE ? 'Continue to sandbox' : 'Sign in'}
+                  Sign in
                 </Button>
               </form>
             )}
 
-            {mode === 'signup' && !DEMO_MODE && (
+            {mode === 'signup' && (
               <form onSubmit={signUpForm.handleSubmit(onSignUp)} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="full_name">Full name</Label>
@@ -404,15 +346,10 @@ export default function LoginPage() {
             )}
           </div>
 
-          {DEMO_MODE && (
-            <div className="mt-6 rounded-xl border border-border bg-card/70 px-4 py-3 text-[11px] leading-relaxed text-muted-foreground">
-              <span className="font-semibold text-foreground">Connecting Supabase?</span> Add{' '}
-              <code className="rounded bg-muted px-1 py-0.5">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
-              <code className="rounded bg-muted px-1 py-0.5">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{' '}
-              <code className="rounded bg-muted px-1 py-0.5">apps/web/.env.local</code> to switch to the live Postgres
-              backend with real auth, RLS, RPCs, storage and realtime.
-            </div>
-          )}
+          <p className="mt-6 text-center text-[11px] leading-relaxed text-muted-foreground">
+            Your session is issued by Supabase Auth. Permissions and row visibility are enforced by Postgres RLS for the
+            signed-in user.
+          </p>
         </div>
       </section>
     </div>

@@ -3,13 +3,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AuthContext, Entity, EntityRole, MembershipContext } from '@nexledger/shared';
-import { api, DEMO_MODE } from './api';
+import { api } from './api';
 import { getSupabase } from './supabase/client';
 
 interface AppContextValue {
   loading: boolean;
   auth: AuthContext | null;
-  demo: boolean;
   activeEntityId: string | null;
   activeEntity: Entity | null;
   activeRole: EntityRole | null;
@@ -17,7 +16,6 @@ interface AppContextValue {
   setActiveEntityId: (id: string) => void;
   refreshAuth: () => Promise<void>;
   signOut: () => Promise<void>;
-  switchDemoUser: (userId: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -67,7 +65,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Keep the session fresh when Supabase auth changes (token refresh, sign-out in another tab).
   useEffect(() => {
-    if (DEMO_MODE) return;
     const sb = getSupabase();
     if (!sb) return;
     const { data } = sb.auth.onAuthStateChange((event) => {
@@ -107,22 +104,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [applyAuth, queryClient]);
 
-  const switchDemoUser = useCallback(
-    async (userId: string) => {
-      if (!api.switchDemoUser) return;
-      const ctx = await api.switchDemoUser(userId);
-      queryClient.clear();
-      applyAuth(ctx);
-    },
-    [applyAuth, queryClient],
-  );
-
   const value = useMemo<AppContextValue>(() => {
     const membership = auth?.memberships.find((m) => m.entity.id === activeEntityId) ?? null;
     return {
       loading,
       auth,
-      demo: DEMO_MODE,
       activeEntityId,
       activeEntity: membership?.entity ?? null,
       activeRole: membership?.role ?? null,
@@ -130,9 +116,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setActiveEntityId,
       refreshAuth,
       signOut,
-      switchDemoUser,
     };
-  }, [activeEntityId, auth, loading, refreshAuth, setActiveEntityId, signOut, switchDemoUser]);
+  }, [activeEntityId, auth, loading, refreshAuth, setActiveEntityId, signOut]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

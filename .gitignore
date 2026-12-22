@@ -13,6 +13,8 @@ next-env.d.ts
 coverage
 supabase/.temp
 supabase/.branches
-PROJECT_SETUP.md
-SUPABASE_SETUP.md
 
+
+project_setup.md
+supabase_setup.md
+supabase_learn.md

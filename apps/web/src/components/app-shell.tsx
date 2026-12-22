@@ -17,7 +17,6 @@ import {
   ReceiptText,
   Settings,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { can, ROLE_DESCRIPTIONS, ROLE_LABELS, type Permission } from '@nexledger/shared';
@@ -27,7 +26,6 @@ import { cn } from '@/lib/utils';
 import { useRealtimeSync } from '@/hooks/use-realtime';
 import { useUIStore } from '@/store/ui';
 import { Avatar } from './avatar';
-import { DemoSwitcher } from './demo-switcher';
 import { EntitySwitcher } from './entity-switcher';
 import { Button } from './ui/button';
 
@@ -98,7 +96,7 @@ function titleFor(pathname: string): string {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { auth, activeEntity, activeRole, demo, signOut } = useApp();
+  const { auth, activeEntity, activeRole, signOut } = useApp();
   const { sidebarOpen, setSidebarOpen } = useUIStore();
   const { data: claims } = useClaims();
   useRealtimeSync();
@@ -227,15 +225,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="shrink-0 space-y-3 border-t border-sidebar-border p-4">
-          {demo && (
-            <div className="flex items-start gap-2 rounded-xl bg-white/[0.05] px-3 py-2.5 text-[11px] leading-relaxed text-sidebar-muted">
-              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-amber-300" />
-              <span>
-                <span className="font-medium text-sidebar-foreground">Demo Sandbox.</span> Empty browser workspace —
-                nothing is pre-seeded. Everything you create is saved in this browser only.
-              </span>
-            </div>
-          )}
           <div className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
             <Avatar name={auth?.profile.full_name} size="sm" />
             <div className="min-w-0 flex-1">
@@ -281,17 +270,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            {demo ? (
-              <DemoSwitcher />
-            ) : (
-              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 sm:inline-flex">
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                  <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-                </span>
-                Live · Realtime
+            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 sm:inline-flex">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
               </span>
-            )}
+              Live · Realtime
+            </span>
             <EntitySwitcher compact={false} />
           </div>
         </header>

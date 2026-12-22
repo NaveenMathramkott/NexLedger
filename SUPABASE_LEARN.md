@@ -3,7 +3,7 @@
 > **Who this is for:** you — learning Supabase by actually building the backend of this project.
 > **What you'll end up with:** a real Supabase project (cloud, free tier) containing every table, enum, function, RPC, trigger, view, RLS policy, storage bucket and realtime subscription NexLedger needs — plus all the dummy data (Pulse Event Activations, NexLedger Consulting, seeded journals, claims, shifts, demo users) loaded **directly into Supabase**.
 > **Time needed:** 45–60 minutes for the first pass. No CLI, no Docker, no coding required — just copy/paste into the Supabase SQL Editor.
-> **Rule of this file:** nothing is pre-seeded in the browser demo anymore. The Demo Sandbox (`localStorage`) starts empty. All dummy data lives in Supabase from now on.
+> **Rule of this file:** the web app has **no browser demo backend at all**. Every row it reads and writes comes from Supabase. If the project in this guide is not connected, the app shows a "Supabase not configured" banner on the login screen.
 
 ---
 
@@ -70,7 +70,7 @@ The **ledger** is the heart of it:
 | **RPC** | A function the web/mobile app calls over HTTP through Supabase's auto-generated API: `supabase.rpc('post_journal_entry', {...})`. | `0003_rpc_triggers.sql` |
 | **Storage bucket** | File storage (S3-like) for receipt photos/PDFs. Private bucket `receipts`, accessed with short-lived signed URLs. | `0005_storage_realtime.sql` |
 | **Realtime** | Supabase pushes row changes to subscribed browsers over WebSockets. | `0005_storage_realtime.sql` |
-| **Seed** | Dummy data inserted into the database for development/demo. | `seed.sql` |
+| **Seed** | Dummy/sample data inserted into the database for development. | `seed.sql` |
 
 ### How permission works (the single most important idea)
 
@@ -395,12 +395,13 @@ where j.description = 'Approved Expense Claim: Event materials — printing';
 
    ```env
    NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-or-publishable-key>
-   # NEXT_PUBLIC_FORCE_DEMO=true   ← leave commented to use Supabase
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<your-publishable-key>
+   # Older projects use the anon key name instead:
+   # NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
    ```
 
 2. Restart the dev server (`Ctrl+C`, then `npm run dev`). Next.js only reads env vars at start-up.
-3. Open <http://localhost:3000/login>. The top-right badge should now say **Supabase connected** (instead of "Demo Sandbox Mode").
+3. Open <http://localhost:3000/login>. The top-right badge should say **Supabase connected**.
 4. Sign in with a seeded account:
 
    | Email | Password | Role in Pulse (AED) | Role in Consulting (USD) |
@@ -418,7 +419,7 @@ where j.description = 'Approved Expense Claim: Event materials — printing';
 2. Sign out → sign in as **Omar** → **Approvals** → open the claim → check the receipt preview loads (signed URL) → **Approve & post to ledger**.
 3. Open **General Ledger** → the new `Auto · Expense claim` entry is there. Open **Reports** → the VAT and P&L numbers moved. Open **Audit Trail** as **Aisha** → the claim + journal events with before/after JSON are recorded.
 
-If it stays in Demo Sandbox mode: `.env.local` is in the wrong folder (must be `apps/web/.env.local`), variable names have a typo, `NEXT_PUBLIC_FORCE_DEMO=true` is set, or you didn't restart the server.
+If the login screen says **Supabase not configured**: `.env.local` is in the wrong folder (it must be `apps/web/.env.local`), a variable name has a typo, or you didn't restart the server.
 
 ---
 
@@ -762,7 +763,7 @@ rollback;
 
 | Web app code (`apps/web/src/…`) | Supabase feature it calls |
 | --- | --- |
-| `lib/supabase/client.ts`, `lib/api/index.ts` | Creates the Supabase client from `NEXT_PUBLIC_SUPABASE_URL` + anon key. If the env vars are missing it falls back to the empty Demo Sandbox. |
+| `lib/supabase/client.ts`, `lib/api/index.ts` | Creates the Supabase client from `NEXT_PUBLIC_SUPABASE_URL` + publishable/anon key. If the env vars are missing the app reports a configuration error instead of falling back to another backend. |
 | `lib/api/supabase.ts → getAuthContext`, `signIn`, `signUp`, `signOut` | Supabase Auth. `signUp` passes `full_name` in user metadata, which `handle_new_user()` copies into `profiles`. |
 | `createEntity` | `supabase.rpc('create_entity_with_default_coa', …)` |
 | `postJournal` | `supabase.rpc('post_journal_entry', …)` |
@@ -773,7 +774,7 @@ rollback;
 | `getTrialBalance`, `getProfitAndLoss`, `getVatSummary` | `select * from view_trial_balance / view_profit_and_loss / view_vat_summary` |
 | `hooks/use-realtime.ts` | Subscribes to `postgres_changes` on `expense_claims`, `workforce_shifts`, `journal_entries` and invalidates React Query caches. |
 
-The same `Backend` interface (`lib/api/types.ts`) is implemented twice: `demo.ts` for the browser sandbox and `supabase.ts` for the real thing. Pages never know which one they're talking to.
+The app has a single backend implementation: `lib/api/supabase.ts`, exposed through the `Backend` interface in `lib/api/types.ts`. Every page reads and writes Supabase only.
 
 ---
 
@@ -814,7 +815,7 @@ notify pgrst, 'reload schema';
 | `function public.post_journal_entry(…) does not exist` from the app | PostgREST schema cache is stale after SQL edits, or the app sends wrong parameter names. | Run `notify pgrst, 'reload schema';`, refresh. Compare with `supabase.ts → postJournal`. |
 | Seed fails with `duplicate key value violates unique constraint` on `auth.users` / `auth.identities` | Demo users already exist from a previous run. | Run the wipe block in section 11, then re-run `seed.sql`. |
 | Login says `Invalid login credentials` for `aisha@nexledger.demo` | Seed not run on this project, or user's password changed. | Check Authentication → Users; reset the password there, or re-seed. |
-| App stays in **Demo Sandbox** mode | Env file wrong place / typo / not restarted / `NEXT_PUBLIC_FORCE_DEMO=true`. | `apps/web/.env.local`, exact names, restart `npm run dev`. |
+| Login shows **Supabase not configured** | Env file in the wrong place, a typo in a variable name, or the dev server wasn't restarted. | `apps/web/.env.local`, exact names, restart `npm run dev`. |
 | Sign-up says "check your inbox" | Email confirmation is ON for hosted projects. | Click the link, or Authentication → Providers → Email → turn off "Confirm email" for development. |
 | Receipt upload fails with RLS error | File path isn't `{entity_id}/{user_id}/{filename}`, or user isn't a member. | The app builds the path automatically — check the user is a member of the active entity. |
 | Live updates don't arrive in the browser | Publication missing tables, or websocket blocked. | Re-run `0005`, verify with the publication query in step 5, hard-refresh. |

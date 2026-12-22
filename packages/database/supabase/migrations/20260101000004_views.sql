@@ -1,8 +1,3 @@
--- ============================================================================
--- NexLedger — 0004: Real-Time Financial Reporting Views
--- All views use security_invoker = true so underlying table RLS applies.
--- ============================================================================
-
 -- 1. Live Trial Balance View
 -- Only lines belonging to POSTED journal entries are aggregated.
 CREATE OR REPLACE VIEW public.view_trial_balance

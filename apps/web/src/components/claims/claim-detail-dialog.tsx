@@ -268,8 +268,7 @@ export function ClaimDetailDialog({ claim, open, onOpenChange, onReview }: Props
                 {!receiptUrl && (
                   <p className="mt-2 leading-relaxed">
                     The receipt file is stored in the private <code className="rounded bg-card px-1">receipts</code>{' '}
-                    bucket. A signed URL is generated on demand in connected Supabase mode; seeded demo claims have no
-                    binary file. Newly uploaded demo receipts preview here.
+                    bucket. A signed URL is generated on demand from Supabase Storage.
                   </p>
                 )}
               </div>

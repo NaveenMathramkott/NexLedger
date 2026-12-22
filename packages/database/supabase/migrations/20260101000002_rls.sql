@@ -1,6 +1,4 @@
--- ============================================================================
--- NexLedger — 0002: Multi-Tenant Row-Level Security (RLS) Policies
--- ============================================================================
+
 
 -- Helper Function 1: Check if current user belongs to entity
 CREATE OR REPLACE FUNCTION public.is_entity_member(p_entity_id UUID)

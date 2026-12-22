@@ -22,36 +22,21 @@ import type {
   WorkforceShift,
 } from '@nexledger/shared';
 
-export interface DemoAccountDescriptor {
-  userId: string;
-  name: string;
-  email: string;
-  roleLabel: string;
-  entityName: string;
-  tagline: string;
-}
-
 export interface MemberWithProfile extends EntityMember {
   profile?: Profile;
 }
 
 /**
- * Unified backend contract implemented by both the Supabase backend and the
- * in-browser Demo Sandbox. Pages only talk to this interface via React Query.
+ * The single backend contract for the app, implemented by Supabase
+ * (Auth, Postgres RLS, RPCs, Storage and Realtime). Pages only talk to this
+ * interface via React Query.
  */
 export interface Backend {
-  mode: 'demo' | 'supabase';
-
   /* Auth */
   getAuthContext(): Promise<AuthContext | null>;
   signIn(email: string, password: string): Promise<AuthContext>;
   signUp(input: { full_name: string; email: string; password: string }): Promise<AuthContext>;
   signOut(): Promise<void>;
-
-  /* Demo sandbox controls */
-  demoAccounts?(): DemoAccountDescriptor[];
-  switchDemoUser?(userId: string): Promise<AuthContext>;
-  resetDemo?(): Promise<void>;
 
   /* Entities & members */
   createEntity(input: CreateEntityInput): Promise<string>;

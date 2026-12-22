@@ -346,7 +346,7 @@ export default function WorkforcePage() {
       {!isStaff && (
         <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Users className="size-3.5" /> Shift status changes are reflected instantly for field staff via Supabase Realtime
-          (and immediately in the demo sandbox).
+          (and immediately here).
         </p>
       )}
     </div>

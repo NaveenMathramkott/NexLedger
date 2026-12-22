@@ -41,7 +41,7 @@ export default function ClaimsPage() {
   const isStaff = activeRole === 'field_staff';
   const userId = auth?.profile.id;
 
-  // Staff only ever see their own claims (matches RLS in Supabase mode; enforced here for the demo backend too).
+  // Staff only ever see their own claims (mirrors the RLS policy on expense_claims).
   const claims = useMemo(
     () => (isStaff ? allClaims.filter((c) => c.submitted_by === userId) : allClaims),
     [allClaims, isStaff, userId],

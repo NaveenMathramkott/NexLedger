@@ -1,6 +1,4 @@
--- ============================================================================
--- NexLedger — 0005: Supabase Storage Bucket, Receipt Security & Realtime
--- ============================================================================
+
 
 -- Create Private Bucket for Receipts & Field Documents
 INSERT INTO storage.buckets (id, name, public)

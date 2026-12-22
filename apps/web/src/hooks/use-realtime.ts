@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { DEMO_MODE } from '@/lib/api';
 import { useApp } from '@/lib/app-context';
 import { getSupabase } from '@/lib/supabase/client';
 
@@ -15,7 +14,7 @@ export function useRealtimeSync() {
   const { auth } = useApp();
 
   useEffect(() => {
-    if (DEMO_MODE || !auth) return;
+    if (!auth) return;
     const sb = getSupabase();
     if (!sb) return;
 

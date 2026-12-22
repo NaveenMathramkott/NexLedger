@@ -96,16 +96,18 @@ NexLedger is designed to solve real operational bottlenecks across industries th
 
 ## 📂 Proposed Monorepo Structure
 
-```text
+```
 nexledger/
 ├── apps/
-│   ├── web/                  # Next.js Admin & Finance ERP Portal
-│   └── mobile/               # React Native Expo Field Workforce App
+│   ├── web/                    Next.js 16 (App Router) + React 19 + Tailwind CSS v4 web portal
+│   └── mobile/                 React Native / Expo app — Phase 4 placeholder (not implemented yet)
 ├── packages/
-│   ├── database/             # Supabase SQL migrations, RLS policies, RPCs & Views
-│   └── shared/               # Shared TypeScript types, Zod schemas & currency utils
-└── PROJECT_SETUP.md
-└── SUPABASE_SETUP.md
+│   ├── shared/                 Shared TypeScript types, RBAC matrix, currency & accounting engine, zod schemas
+│   └── database/               Supabase project: config, SQL migrations (schema, RLS, RPCs, views, storage) and seed
+├── PROJECT_SETUP.md            Product & technical blueprint
+├── SUPABASE_SETUP.md           Backend SQL specification
+├── SUPABASE_LEARN.md           Fresher-friendly, step-by-step Supabase setup & learning guide
+└── package.json                npm workspaces root
 ```
 
 ---

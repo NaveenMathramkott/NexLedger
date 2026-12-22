@@ -1,6 +1,4 @@
--- ============================================================================
--- NexLedger — 0001: Extensions, Enums, Core Multi-Entity, Ledger, Workforce
--- ============================================================================
+
 
 -- Note: gen_random_uuid() is built into PostgreSQL 13+ (no extension needed).
 -- pgcrypto is enabled in seed.sql only, because it is needed for password hashing there.

@@ -24,14 +24,12 @@ import type {
   VatSummaryRow,
   WorkforceShift,
 } from '@nexledger/shared';
-import { getSupabase } from '../supabase/client';
+import { getSupabase, SUPABASE_ENV_ERROR } from '../supabase/client';
 import type { Backend, MemberWithProfile } from './types';
 
 function sb() {
   const client = getSupabase();
-  if (!client) {
-    throw new Error('Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.');
-  }
+  if (!client) throw new Error(SUPABASE_ENV_ERROR);
   return client;
 }
 
@@ -46,8 +44,6 @@ function sanitizeFilename(name: string): string {
 }
 
 export const supabaseBackend: Backend = {
-  mode: 'supabase',
-
   /* --------------------------------- auth -------------------------------- */
 
   async getAuthContext(): Promise<AuthContext | null> {

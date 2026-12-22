@@ -23,7 +23,7 @@ function FullScreenLoader() {
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { loading, auth, memberships, demo, signOut } = useApp();
+  const { loading, auth, memberships, signOut } = useApp();
   const router = useRouter();
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
             <Avatar name={auth.profile.full_name} size="sm" />
             <span>
-              {auth.profile.email} · {demo ? 'Demo Sandbox' : 'Supabase Auth'}
+              {auth.profile.email} · Supabase Auth
             </span>
           </div>
         </div>

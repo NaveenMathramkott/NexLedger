@@ -1,21 +1,15 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import {
-  AlertTriangle,
   Building2,
   Check,
   Database,
-  FlaskConical,
   Globe,
   KeyRound,
-  Loader2,
   Mail,
   MapPin,
   Plus,
-  RefreshCw,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -59,11 +53,9 @@ const MATRIX_ROWS: Array<{ permission: Permission; label: string; description: s
 ];
 
 export default function SettingsPage() {
-  const router = useRouter();
-  const { activeEntity, activeRole, memberships, auth, demo, refreshAuth, setActiveEntityId } = useApp();
+  const { activeEntity, activeRole, memberships, auth, refreshAuth, setActiveEntityId } = useApp();
   const { data: members = [], isLoading: membersLoading } = useMembers();
   const invalidate = useInvalidateAll();
-  const [resetting, setResetting] = useState(false);
 
   const canManageMembers = can(activeRole, 'manage_members');
 
@@ -77,30 +69,11 @@ export default function SettingsPage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Unable to update role'),
   });
 
-  const handleResetDemo = async () => {
-    if (!api.resetDemo) return;
-    const ok = window.confirm(
-      'Wipe the browser sandbox? Every entity, account, journal, claim, project and shift stored in this browser will be deleted and you will be signed out. Your Supabase project is not touched.',
-    );
-    if (!ok) return;
-    setResetting(true);
-    try {
-      await api.resetDemo();
-      await refreshAuth();
-      toast.success('Sandbox wiped — you are back to an empty workspace');
-      router.replace('/login');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to reset demo data');
-    } finally {
-      setResetting(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
       <PageHeader
         title="Settings"
-        description="Entity profile, team roles and environment for the active workspace. Roles are enforced by Postgres RLS in connected mode."
+        description="Entity profile, team roles and environment for the active workspace. Roles are enforced by Postgres RLS."
         actions={<CreateEntityDialog />}
       />
 
@@ -211,52 +184,18 @@ export default function SettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                {demo ? (
-                  <>
-                    <FlaskConical className="size-4 text-amber-600" /> Demo Sandbox
-                  </>
-                ) : (
-                  <>
-                    <Database className="size-4 text-emerald-600" /> Supabase connected
-                  </>
-                )}
+                <Database className="size-4 text-emerald-600" /> Supabase
               </CardTitle>
-              <CardDescription>
-                {demo
-                  ? 'No Supabase credentials detected — the sandbox starts empty and everything you create is saved in this browser only.'
-                  : 'Live Postgres with row-level security, RPCs, storage and realtime.'}
-              </CardDescription>
+              <CardDescription>Live Postgres with row-level security, RPCs, storage and realtime.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-[11px] leading-relaxed text-muted-foreground">
-              {demo ? (
-                <>
-                  <p>
-                    Nothing is pre-seeded. Data you create is stored in <code className="rounded bg-muted px-1">localStorage</code>{' '}
-                    under the key <code className="rounded bg-muted px-1">nexledger.demo.v4</code>. The sandbox mirrors the
-                    RLS policies, <code className="rounded bg-muted px-1">post_journal_entry()</code>, the auto-post trigger
-                    and reporting views so behaviour matches production. All dummy data lives in Supabase — follow{' '}
-                    <code className="rounded bg-muted px-1">SUPABASE_LEARN.md</code> to set it up.
-                  </p>
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900">
-                    <p className="font-semibold">Switch to the live backend</p>
-                    <p className="mt-1">
-                      Add <code className="rounded bg-white/60 px-1">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
-                      <code className="rounded bg-white/60 px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{' '}
-                      <code className="rounded bg-white/60 px-1">apps/web/.env.local</code>, then restart the dev server.
-                    </p>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p>
-                    Authentication, row-level security, storage buckets and realtime subscriptions are live. Changes made
-                    by mobile field staff appear here instantly.
-                  </p>
-                  <p>
-                    Signed in as <span className="font-medium text-foreground">{auth?.profile.email}</span>.
-                  </p>
-                </>
-              )}
+              <p>
+                Authentication, row-level security, storage buckets and realtime subscriptions are live. Changes made
+                by mobile field staff appear here instantly.
+              </p>
+              <p>
+                Signed in as <span className="font-medium text-foreground">{auth?.profile.email}</span>.
+              </p>
               <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2.5">
                 <span>Signed-in identity</span>
                 <span className="flex items-center gap-1.5 font-medium text-foreground">
@@ -265,26 +204,6 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
-
-          {demo && (
-            <Card className="border-rose-200">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-rose-800">
-                  <AlertTriangle className="size-4" /> Wipe sandbox data
-                </CardTitle>
-                <CardDescription>
-                  Delete everything stored in this browser (entities, chart of accounts, journals, claims, projects and
-                  shifts) and start again from an empty sandbox. Your Supabase project is not affected.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="destructive" onClick={handleResetDemo} disabled={resetting} className="w-full">
-                  {resetting ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-                  Wipe sandbox &amp; sign out
-                </Button>
-              </CardContent>
-            </Card>
-          )}
         </div>
       </div>
 

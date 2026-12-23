@@ -12,7 +12,8 @@ The web app replaces fragmented spreadsheets and chat approvals with real-time d
 nexledger/
 ├── apps/
 │   ├── web/                    Next.js 16 (App Router) + React 19 + Tailwind CSS v4 web portal
-│   └── mobile/                 React Native / Expo app — Phase 4 placeholder (not implemented yet)
+│   ├── mobile/                 Expo SDK 58 / React Native app (React Navigation 7, no Expo Router)
+│   └── storybook/              Next.js 16 documentation site — architecture, flows, design system & screenshot galleries (port 3001)
 ├── packages/
 │   ├── shared/                 Shared TypeScript types, RBAC matrix, currency & accounting engine, zod schemas
 │   └── database/               Supabase project: config, SQL migrations (schema, RLS, RPCs, views, storage) and seed
@@ -117,6 +118,9 @@ Seeded Supabase accounts (from `packages/database/supabase/seed.sql`):
 | `npm run start`                             | Start the production server                            |
 | `npm run typecheck`                         | TypeScript check for the web app                       |
 | `npm run db:start` / `db:reset` / `db:push` | Supabase CLI shortcuts (`--workdir packages/database`) |
+| `npm run dev -w @nexledger/storybook`       | Start the documentation site on port 3001              |
+| `npm run build -w @nexledger/storybook`     | Production build of the docs site                      |
+| `npm run typecheck -w @nexledger/storybook` | TypeScript check for the docs site                     |
 
 ## Environment variables
 
@@ -128,7 +132,17 @@ Seeded Supabase accounts (from `packages/database/supabase/seed.sql`):
 
 ## Mobile app
 
-`apps/mobile/` is a placeholder for the Phase 4 React Native / Expo field-staff app. Its intended scope (receipt capture, GPS clock-in, push approvals) is described in the setup docs; it is not implemented in this repository yet. The shared package and Supabase schema (including Realtime on `expense_claims` and `workforce_shifts`) are ready for it.
+`apps/mobile/` is the Expo SDK 58 / React Native field and manager app built with React Navigation 7 (native stack + role-aware bottom tabs). It shares the same Supabase backend and `@nexledger/shared` domain package as the web portal: receipt capture via `expo-image-picker`, GPS clock-in/out via `expo-location`, approvals, ledger, accounts, reports, projects, audit and settings. See [`apps/mobile/README.md`](apps/mobile/README.md) for setup, scripts and navigation details.
+
+## Documentation site
+
+`apps/storybook/` is a Next.js 16 documentation app covering the whole project — design system, Supabase integration, database schema, RLS/RBAC, RPCs, accounting, web and mobile architecture, interaction flows and 31 screenshots in lightbox galleries. Run it on port 3001:
+
+```bash
+npm run dev -w @nexledger/storybook     # http://localhost:3001
+```
+
+See [`apps/storybook/README.md`](apps/storybook/README.md) for structure and content conventions.
 
 ## Known limitations
 

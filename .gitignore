@@ -23,3 +23,5 @@ supabase_learn.md
 apps/mobile/android/
 apps/mobile/ios/
 .expo
+# Generated docs assets (synced from apps/storybook/assets)
+apps/storybook/public/assets/

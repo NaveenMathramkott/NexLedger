@@ -18,9 +18,7 @@ supabase/.branches
 project_setup.md
 supabase_setup.md
 supabase_learn.md
-SUPABASE_SETUP.md
-SUPABASE_LEARN.md
-PROJECT_SETUP.md
+
 
 apps/mobile/android/
 apps/mobile/ios/

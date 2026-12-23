@@ -313,6 +313,17 @@ export function DocsShell({ children }: { children: ReactNode }) {
               <GithubIcon className="size-4" />
               <span className="hidden sm:inline">GitHub</span>
             </a>
+            <a
+              href="https://nexledgersupa.vercel.app/"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Open the live NexLedger web app"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 text-[12.5px] font-semibold text-teal-800 transition-colors hover:border-teal-300 hover:bg-teal-100"
+            >
+              <span className="hidden sm:inline">Live app</span>
+              <span className="sm:hidden">App</span>
+              <ArrowUpRight className="size-3.5" />
+            </a>
             <Link
               href="/docs/getting-started"
               className="hidden h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-teal-800 md:inline-flex"

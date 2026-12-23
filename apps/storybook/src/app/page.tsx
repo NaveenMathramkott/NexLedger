@@ -158,6 +158,17 @@ export default function LandingPage() {
             >
               <Monitor className="size-3.5" /> Web screens
             </Link>
+            <a
+              href="https://nexledgersupa.vercel.app/"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Open the live NexLedger web app"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-teal-400/30 bg-teal-400/10 px-3 text-[12.5px] font-semibold text-teal-100 transition-colors hover:bg-teal-400/20"
+            >
+              <span className="hidden sm:inline">Live app</span>
+              <span className="sm:hidden">App</span>
+              <ArrowUpRight className="size-3.5" />
+            </a>
             <Link
               href="/docs/getting-started"
               className="inline-flex items-center gap-1.5 rounded-lg bg-teal-500 px-3.5 py-1.5 text-[12.5px] font-semibold text-slate-950 transition-colors hover:bg-teal-400"

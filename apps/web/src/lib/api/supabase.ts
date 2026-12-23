@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import type {
   Account,
@@ -23,9 +23,10 @@ import type {
   TrialBalanceRow,
   VatSummaryRow,
   WorkforceShift,
-} from '@nexledger/shared';
-import { getSupabase, SUPABASE_ENV_ERROR } from '../supabase/client';
-import type { Backend, MemberWithProfile } from './types';
+} from "@nexledger/shared";
+import { getSupabase, SUPABASE_ENV_ERROR } from "../supabase/client";
+import type { Backend, MemberWithProfile } from "./types";
+import { toast } from "sonner";
 
 function sb() {
   const client = getSupabase();
@@ -33,14 +34,16 @@ function sb() {
   return client;
 }
 
-async function unwrap<T>(promise: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
+async function unwrap<T>(
+  promise: PromiseLike<{ data: T | null; error: { message: string } | null }>,
+): Promise<T> {
   const { data, error } = await promise;
   if (error) throw new Error(error.message);
   return data as T;
 }
 
 function sanitizeFilename(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80) || 'receipt';
+  return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "receipt";
 }
 
 export const supabaseBackend: Backend = {
@@ -53,35 +56,47 @@ export const supabaseBackend: Backend = {
     const user = userData.user;
 
     const { data: profile, error: profileError } = await client
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
       .maybeSingle();
     if (profileError) throw new Error(profileError.message);
     if (!profile) return null;
 
-    const members = await unwrap<Array<EntityMember & { entities: Entity | null }>>(
+    const members = await unwrap<
+      Array<EntityMember & { entities: Entity | null }>
+    >(
       client
-        .from('entity_members')
-        .select('*, entities(*)')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .order('joined_at', { ascending: true }),
+        .from("entity_members")
+        .select("*, entities(*)")
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .order("joined_at", { ascending: true }),
     );
 
     const memberships = members
       .filter((m) => m.entities)
-      .map((m) => ({ entity: m.entities as Entity, role: m.role, member_id: m.id }));
+      .map((m) => ({
+        entity: m.entities as Entity,
+        role: m.role,
+        member_id: m.id,
+      }));
 
     return { profile: profile as Profile, memberships };
   },
 
   async signIn(email: string, password: string): Promise<AuthContext> {
     const client = sb();
-    const { error } = await client.auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await client.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
     if (error) throw new Error(error.message);
     const ctx = await this.getAuthContext();
-    if (!ctx) throw new Error('Signed in, but no profile was found. Please contact your administrator.');
+    if (!ctx)
+      throw new Error(
+        "Signed in, but no profile was found. Please contact your administrator.",
+      );
     return ctx;
   },
 
@@ -94,10 +109,15 @@ export const supabaseBackend: Backend = {
     });
     if (error) throw new Error(error.message);
     if (!data.session) {
-      throw new Error('Account created. Check your inbox to confirm your email address, then sign in.');
+      toast.success(
+        "Account created. Check your inbox to confirm your email address, then sign in.",
+      );
     }
     const ctx = await this.getAuthContext();
-    if (!ctx) throw new Error('Account created, but the profile is not ready yet. Try signing in.');
+    if (!ctx)
+      throw new Error(
+        "Account created, but the profile is not ready yet. Try signing in.",
+      );
     return ctx;
   },
 
@@ -111,12 +131,12 @@ export const supabaseBackend: Backend = {
   async createEntity(input: CreateEntityInput): Promise<string> {
     const client = sb();
     const id = await unwrap<string>(
-      client.rpc('create_entity_with_default_coa', {
+      client.rpc("create_entity_with_default_coa", {
         p_name: input.name.trim(),
-        p_base_currency: (input.base_currency || 'AED').toUpperCase(),
+        p_base_currency: (input.base_currency || "AED").toUpperCase(),
         p_trn_number: input.trn_number?.trim() || null,
         p_legal_name: input.legal_name?.trim() || null,
-        p_country_code: (input.country_code || 'AE').toUpperCase(),
+        p_country_code: (input.country_code || "AE").toUpperCase(),
         p_default_vat_rate: input.default_vat_rate ?? 5,
       }),
     );
@@ -126,7 +146,9 @@ export const supabaseBackend: Backend = {
   async listMembers(entityId: string): Promise<MemberWithProfile[]> {
     const client = sb();
     const [members, profiles] = await Promise.all([
-      unwrap<EntityMember[]>(client.from('entity_members').select('*').eq('entity_id', entityId)),
+      unwrap<EntityMember[]>(
+        client.from("entity_members").select("*").eq("entity_id", entityId),
+      ),
       this.listProfiles(),
     ]);
     const byId = new Map(profiles.map((p) => [p.id, p]));
@@ -135,13 +157,18 @@ export const supabaseBackend: Backend = {
 
   async updateMemberRole(memberId: string, role: EntityRole): Promise<void> {
     const client = sb();
-    const { error } = await client.from('entity_members').update({ role }).eq('id', memberId);
+    const { error } = await client
+      .from("entity_members")
+      .update({ role })
+      .eq("id", memberId);
     if (error) throw new Error(error.message);
   },
 
   async listProfiles(): Promise<Profile[]> {
     const client = sb();
-    return unwrap<Profile[]>(client.from('profiles').select('*').order('full_name'));
+    return unwrap<Profile[]>(
+      client.from("profiles").select("*").order("full_name"),
+    );
   },
 
   /* --------------------------- chart of accounts -------------------------- */
@@ -149,15 +176,22 @@ export const supabaseBackend: Backend = {
   async listAccounts(entityId: string): Promise<Account[]> {
     const client = sb();
     return unwrap<Account[]>(
-      client.from('chart_of_accounts').select('*').eq('entity_id', entityId).order('code'),
+      client
+        .from("chart_of_accounts")
+        .select("*")
+        .eq("entity_id", entityId)
+        .order("code"),
     );
   },
 
-  async createAccount(entityId: string, input: CreateAccountInput): Promise<Account> {
+  async createAccount(
+    entityId: string,
+    input: CreateAccountInput,
+  ): Promise<Account> {
     const client = sb();
     return unwrap<Account>(
       client
-        .from('chart_of_accounts')
+        .from("chart_of_accounts")
         .insert({
           entity_id: entityId,
           code: input.code.trim(),
@@ -165,7 +199,7 @@ export const supabaseBackend: Backend = {
           type: input.type,
           system_tag: input.system_tag ?? null,
         })
-        .select('*')
+        .select("*")
         .single(),
     );
   },
@@ -177,21 +211,26 @@ export const supabaseBackend: Backend = {
     const [entries, lines] = await Promise.all([
       unwrap<JournalEntry[]>(
         client
-          .from('journal_entries')
-          .select('*')
-          .eq('entity_id', entityId)
-          .order('entry_date', { ascending: false })
-          .order('created_at', { ascending: false }),
+          .from("journal_entries")
+          .select("*")
+          .eq("entity_id", entityId)
+          .order("entry_date", { ascending: false })
+          .order("created_at", { ascending: false }),
       ),
-      unwrap<JournalLine[]>(client.from('journal_lines').select('*').eq('entity_id', entityId)),
+      unwrap<JournalLine[]>(
+        client.from("journal_lines").select("*").eq("entity_id", entityId),
+      ),
     ]);
     return { entries, lines };
   },
 
-  async postJournal(entityId: string, input: PostJournalInput): Promise<JournalEntry> {
+  async postJournal(
+    entityId: string,
+    input: PostJournalInput,
+  ): Promise<JournalEntry> {
     const client = sb();
     const entryId = await unwrap<string>(
-      client.rpc('post_journal_entry', {
+      client.rpc("post_journal_entry", {
         p_entity_id: entityId,
         p_entry_date: input.entry_date,
         p_description: input.description,
@@ -199,16 +238,18 @@ export const supabaseBackend: Backend = {
         p_exchange_rate: input.exchange_rate,
         p_lines: input.lines.map((l) => ({
           account_id: l.account_id,
-          description: l.description ?? '',
+          description: l.description ?? "",
           debit_amount: l.debit_amount,
           credit_amount: l.credit_amount,
           vat_amount: l.vat_amount ?? 0,
         })),
-        p_reference_type: input.reference_type ?? 'MANUAL',
+        p_reference_type: input.reference_type ?? "MANUAL",
         p_reference_id: input.reference_id ?? null,
       }),
     );
-    return unwrap<JournalEntry>(client.from('journal_entries').select('*').eq('id', entryId).single());
+    return unwrap<JournalEntry>(
+      client.from("journal_entries").select("*").eq("id", entryId).single(),
+    );
   },
 
   /* --------------------------------- claims -------------------------------- */
@@ -216,7 +257,11 @@ export const supabaseBackend: Backend = {
   async listClaims(entityId: string): Promise<ExpenseClaim[]> {
     const client = sb();
     return unwrap<ExpenseClaim[]>(
-      client.from('expense_claims').select('*').eq('entity_id', entityId).order('created_at', { ascending: false }),
+      client
+        .from("expense_claims")
+        .select("*")
+        .eq("entity_id", entityId)
+        .order("created_at", { ascending: false }),
     );
   },
 
@@ -232,15 +277,19 @@ export const supabaseBackend: Backend = {
     if (receipt) {
       const path = `${entityId}/${userId}/${Date.now()}-${sanitizeFilename(receipt.name)}`;
       const { error: uploadError } = await client.storage
-        .from('receipts')
-        .upload(path, receipt, { upsert: false, contentType: receipt.type || 'application/octet-stream' });
-      if (uploadError) throw new Error(`Receipt upload failed: ${uploadError.message}`);
+        .from("receipts")
+        .upload(path, receipt, {
+          upsert: false,
+          contentType: receipt.type || "application/octet-stream",
+        });
+      if (uploadError)
+        throw new Error(`Receipt upload failed: ${uploadError.message}`);
       receiptPath = path;
     }
 
     return unwrap<ExpenseClaim>(
       client
-        .from('expense_claims')
+        .from("expense_claims")
         .insert({
           entity_id: entityId,
           project_id: input.project_id || null,
@@ -254,66 +303,80 @@ export const supabaseBackend: Backend = {
           gross_amount: input.gross_amount,
           vat_amount: input.vat_amount,
           receipt_path: receiptPath,
-          status: 'submitted',
+          status: "submitted",
         })
-        .select('*')
+        .select("*")
         .single(),
     );
   },
 
-  async approveClaim(entityId: string, claimId: string, reviewerId: string): Promise<ExpenseClaim> {
+  async approveClaim(
+    entityId: string,
+    claimId: string,
+    reviewerId: string,
+  ): Promise<ExpenseClaim> {
     const client = sb();
     return unwrap<ExpenseClaim>(
       client
-        .from('expense_claims')
+        .from("expense_claims")
         .update({
-          status: 'approved',
+          status: "approved",
           reviewed_by: reviewerId,
           reviewed_at: new Date().toISOString(),
           rejection_reason: null,
         })
-        .eq('id', claimId)
-        .eq('entity_id', entityId)
-        .select('*')
+        .eq("id", claimId)
+        .eq("entity_id", entityId)
+        .select("*")
         .single(),
     );
   },
 
-  async rejectClaim(entityId: string, claimId: string, reviewerId: string, reason: string): Promise<ExpenseClaim> {
+  async rejectClaim(
+    entityId: string,
+    claimId: string,
+    reviewerId: string,
+    reason: string,
+  ): Promise<ExpenseClaim> {
     const client = sb();
-    if (!reason.trim()) throw new Error('A rejection reason is required.');
+    if (!reason.trim()) throw new Error("A rejection reason is required.");
     return unwrap<ExpenseClaim>(
       client
-        .from('expense_claims')
+        .from("expense_claims")
         .update({
-          status: 'rejected',
+          status: "rejected",
           reviewed_by: reviewerId,
           reviewed_at: new Date().toISOString(),
           rejection_reason: reason.trim(),
         })
-        .eq('id', claimId)
-        .eq('entity_id', entityId)
-        .select('*')
+        .eq("id", claimId)
+        .eq("entity_id", entityId)
+        .select("*")
         .single(),
     );
   },
 
-  async markClaimPaid(entityId: string, claimId: string): Promise<ExpenseClaim> {
+  async markClaimPaid(
+    entityId: string,
+    claimId: string,
+  ): Promise<ExpenseClaim> {
     const client = sb();
     return unwrap<ExpenseClaim>(
       client
-        .from('expense_claims')
-        .update({ status: 'paid' })
-        .eq('id', claimId)
-        .eq('entity_id', entityId)
-        .select('*')
+        .from("expense_claims")
+        .update({ status: "paid" })
+        .eq("id", claimId)
+        .eq("entity_id", entityId)
+        .select("*")
         .single(),
     );
   },
 
   async getReceiptUrl(path: string): Promise<string | null> {
     const client = sb();
-    const { data, error } = await client.storage.from('receipts').createSignedUrl(path, 60 * 10);
+    const { data, error } = await client.storage
+      .from("receipts")
+      .createSignedUrl(path, 60 * 10);
     if (error) return null;
     return data?.signedUrl ?? null;
   },
@@ -323,15 +386,22 @@ export const supabaseBackend: Backend = {
   async listProjects(entityId: string): Promise<Project[]> {
     const client = sb();
     return unwrap<Project[]>(
-      client.from('projects').select('*').eq('entity_id', entityId).order('created_at', { ascending: false }),
+      client
+        .from("projects")
+        .select("*")
+        .eq("entity_id", entityId)
+        .order("created_at", { ascending: false }),
     );
   },
 
-  async createProject(entityId: string, input: CreateProjectInput): Promise<Project> {
+  async createProject(
+    entityId: string,
+    input: CreateProjectInput,
+  ): Promise<Project> {
     const client = sb();
     return unwrap<Project>(
       client
-        .from('projects')
+        .from("projects")
         .insert({
           entity_id: entityId,
           name: input.name.trim(),
@@ -342,7 +412,7 @@ export const supabaseBackend: Backend = {
           budget_amount: input.budget_amount ?? 0,
           is_active: input.is_active ?? true,
         })
-        .select('*')
+        .select("*")
         .single(),
     );
   },
@@ -353,19 +423,22 @@ export const supabaseBackend: Backend = {
     const client = sb();
     return unwrap<WorkforceShift[]>(
       client
-        .from('workforce_shifts')
-        .select('*')
-        .eq('entity_id', entityId)
-        .order('shift_date', { ascending: false })
-        .order('start_time', { ascending: false }),
+        .from("workforce_shifts")
+        .select("*")
+        .eq("entity_id", entityId)
+        .order("shift_date", { ascending: false })
+        .order("start_time", { ascending: false }),
     );
   },
 
-  async createShift(entityId: string, input: CreateShiftInput): Promise<WorkforceShift> {
+  async createShift(
+    entityId: string,
+    input: CreateShiftInput,
+  ): Promise<WorkforceShift> {
     const client = sb();
     return unwrap<WorkforceShift>(
       client
-        .from('workforce_shifts')
+        .from("workforce_shifts")
         .insert({
           entity_id: entityId,
           project_id: input.project_id,
@@ -373,22 +446,30 @@ export const supabaseBackend: Backend = {
           shift_date: input.shift_date,
           start_time: new Date(input.start_time).toISOString(),
           end_time: new Date(input.end_time).toISOString(),
-          status: input.status ?? 'scheduled',
+          status: input.status ?? "scheduled",
           field_notes: input.field_notes?.trim() || null,
         })
-        .select('*')
+        .select("*")
         .single(),
     );
   },
 
-  async updateShiftStatus(shiftId: string, status: ShiftStatus): Promise<WorkforceShift> {
+  async updateShiftStatus(
+    shiftId: string,
+    status: ShiftStatus,
+  ): Promise<WorkforceShift> {
     const client = sb();
     const nowIso = new Date().toISOString();
     const patch: Record<string, unknown> = { status };
-    if (status === 'checked_in') patch.clock_in_at = nowIso;
-    if (status === 'completed') patch.clock_out_at = nowIso;
+    if (status === "checked_in") patch.clock_in_at = nowIso;
+    if (status === "completed") patch.clock_out_at = nowIso;
     return unwrap<WorkforceShift>(
-      client.from('workforce_shifts').update(patch).eq('id', shiftId).select('*').single(),
+      client
+        .from("workforce_shifts")
+        .update(patch)
+        .eq("id", shiftId)
+        .select("*")
+        .single(),
     );
   },
 
@@ -398,10 +479,10 @@ export const supabaseBackend: Backend = {
     const client = sb();
     return unwrap<AuditLog[]>(
       client
-        .from('audit_logs')
-        .select('*')
-        .eq('entity_id', entityId)
-        .order('created_at', { ascending: false })
+        .from("audit_logs")
+        .select("*")
+        .eq("entity_id", entityId)
+        .order("created_at", { ascending: false })
         .limit(300),
     );
   },
@@ -411,7 +492,11 @@ export const supabaseBackend: Backend = {
   async getTrialBalance(entityId: string): Promise<TrialBalanceRow[]> {
     const client = sb();
     const rows = await unwrap<TrialBalanceRow[]>(
-      client.from('view_trial_balance').select('*').eq('entity_id', entityId).order('code'),
+      client
+        .from("view_trial_balance")
+        .select("*")
+        .eq("entity_id", entityId)
+        .order("code"),
     );
     return rows.map((r) => ({
       ...r,
@@ -424,20 +509,21 @@ export const supabaseBackend: Backend = {
   async getProfitAndLoss(entityId: string): Promise<ProfitAndLossRow[]> {
     const client = sb();
     const rows = await unwrap<ProfitAndLossRow[]>(
-      client.from('view_profit_and_loss').select('*').eq('entity_id', entityId),
+      client.from("view_profit_and_loss").select("*").eq("entity_id", entityId),
     );
     return rows
       .map((r) => ({ ...r, amount_base: Number(r.amount_base) || 0 }))
       .sort(
         (a, b) =>
-          String(b.period_month).localeCompare(String(a.period_month)) || a.code.localeCompare(b.code),
+          String(b.period_month).localeCompare(String(a.period_month)) ||
+          a.code.localeCompare(b.code),
       );
   },
 
   async getVatSummary(entityId: string): Promise<VatSummaryRow[]> {
     const client = sb();
     const rows = await unwrap<VatSummaryRow[]>(
-      client.from('view_vat_summary').select('*').eq('entity_id', entityId),
+      client.from("view_vat_summary").select("*").eq("entity_id", entityId),
     );
     return rows
       .map((r) => ({

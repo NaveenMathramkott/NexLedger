@@ -24,7 +24,7 @@ import {
   Workflow,
   Zap,
 } from 'lucide-react';
-import { Brand, BrandMark } from '@/components/brand';
+import { Brand, BrandMark, GithubIcon } from '@/components/brand';
 import { ScreenshotGallery } from '@/components/docs/gallery';
 import { ALL_PAGES, NAV_GROUPS, hrefFor } from '@/content/nav';
 
@@ -142,9 +142,19 @@ export default function LandingPage() {
             </Link>
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <a
+              href="https://github.com/NaveenMathramkott/NexLedger"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="View NexLedger on GitHub"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 text-[12.5px] font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white sm:px-3"
+            >
+              <GithubIcon className="size-4" />
+              <span className="hidden sm:inline">GitHub</span>
+            </a>
             <Link
               href="/docs/screens/web"
-              className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[12.5px] font-medium text-slate-200 transition-colors hover:bg-white/10 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[12.5px] font-medium text-slate-200 transition-colors hover:bg-white/10 md:inline-flex"
             >
               <Monitor className="size-3.5" /> Web screens
             </Link>
@@ -641,9 +651,24 @@ export default function LandingPage() {
               <Link href="/docs/roadmap" className="transition-colors hover:text-teal-700">
                 Roadmap
               </Link>
-              <span className="inline-flex items-center gap-1 text-slate-300">
-                <Package className="size-3.5" /> monorepo
+              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                <a
+                  href="https://github.com/NaveenMathramkott/NexLedger"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 transition-colors hover:text-teal-700"
+                >
+                  <GithubIcon className="size-3.5" /> GitHub
+                </a>
               </span>
+              <a
+                href="https://naveenmathramkott.vercel.app"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11.5px] font-semibold text-slate-600 transition-colors hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
+              >
+                Portfolio <ArrowUpRight className="size-3" />
+              </a>
             </span>
           </div>
         </div>

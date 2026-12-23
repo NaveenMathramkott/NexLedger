@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowRight,
+  ArrowUpRight,
   BookOpen,
   Boxes,
   ChevronLeft,
@@ -19,7 +20,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { Brand } from '@/components/brand';
+import { Brand, GithubIcon } from '@/components/brand';
 import {
   ALL_PAGES,
   NAV_GROUPS,
@@ -302,6 +303,16 @@ export function DocsShell({ children }: { children: ReactNode }) {
                 ⌘K
               </kbd>
             </button>
+            <a
+              href="https://github.com/NaveenMathramkott/NexLedger"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="View NexLedger on GitHub"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[12.5px] font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+            >
+              <GithubIcon className="size-4" />
+              <span className="hidden sm:inline">GitHub</span>
+            </a>
             <Link
               href="/docs/getting-started"
               className="hidden h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-teal-800 md:inline-flex"
@@ -375,11 +386,21 @@ export function DocsShell({ children }: { children: ReactNode }) {
                 </nav>
               ) : null}
 
-              <footer className="mt-10 flex flex-col items-start justify-between gap-2 text-[11.5px] text-slate-400 sm:flex-row sm:items-center">
+              <footer className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-slate-100 pt-5 text-[11.5px] text-slate-400 sm:flex-row sm:items-center">
                 <span>NexLedger Documentation · Multi-Entity Finance &amp; Workforce ERP</span>
-                <Link href="/" className="transition-colors hover:text-teal-700">
-                  Back to overview
-                </Link>
+                <span className="flex items-center gap-4">
+                  <Link href="/" className="transition-colors hover:text-teal-700">
+                    Back to overview
+                  </Link>
+                  <a
+                    href="https://naveenmathramkott.vercel.app"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-slate-500 transition-colors hover:text-teal-700"
+                  >
+                    Portfolio <ArrowUpRight className="size-3" />
+                  </a>
+                </span>
               </footer>
             </div>
           </main>

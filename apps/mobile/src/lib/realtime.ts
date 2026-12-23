@@ -1,0 +1,36 @@
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useApp } from '../context/AppContext';
+import { getSupabase } from './supabase';
+
+/**
+ * Subscribes to Supabase Realtime changes on the operational tables and
+ * invalidates React Query caches so web + mobile clients stay in sync.
+ */
+export function useRealtimeSync() {
+  const qc = useQueryClient();
+  const { auth } = useApp();
+
+  useEffect(() => {
+    if (!auth) return;
+    const sb = getSupabase();
+    if (!sb) return;
+
+    const channel = sb
+      .channel('nexledger-mobile-operational-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expense_claims' }, () => {
+        void qc.invalidateQueries();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'workforce_shifts' }, () => {
+        void qc.invalidateQueries();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'journal_entries' }, () => {
+        void qc.invalidateQueries();
+      })
+      .subscribe();
+
+    return () => {
+      void sb.removeChannel(channel);
+    };
+  }, [auth, qc]);
+}

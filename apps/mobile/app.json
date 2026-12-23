@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "NexLedger",
+    "slug": "nexledger",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "nexledger",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a1c26"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nexledger.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "NexLedger uses the camera to capture expense receipts and attach them to your claims.",
+        "NSPhotoLibraryUsageDescription": "NexLedger lets you pick a receipt photo from your library to attach to an expense claim.",
+        "NSLocationWhenInUseUsageDescription": "NexLedger records your GPS position when you clock in and out of a field shift."
+      }
+    },
+    "android": {
+      "package": "com.nexledger.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0a1c26"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "NexLedger lets you pick a receipt photo from your library to attach to an expense claim.",
+          "cameraPermission": "NexLedger uses the camera to capture expense receipts and attach them to your claims."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "NexLedger records your GPS position when you clock in and out of a field shift."
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}

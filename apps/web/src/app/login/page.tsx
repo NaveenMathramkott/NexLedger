@@ -8,6 +8,8 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpenCheck,
+  Eye,
+  EyeOff,
   Landmark,
   Loader2,
   Lock,
@@ -61,6 +63,8 @@ export default function LoginPage() {
   const { auth, loading, refreshAuth } = useApp();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [submitting, setSubmitting] = useState(false);
+  const [showSignInPassword, setShowSignInPassword] = useState(false);
+  const [showSignUpPassword, setShowSignUpPassword] = useState(false);
 
   const signInForm = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -304,12 +308,26 @@ export default function LoginPage() {
                     <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="password"
-                      type="password"
+                      type={showSignInPassword ? "text" : "password"}
                       autoComplete="current-password"
                       placeholder="••••••••"
-                      className="h-10 pl-9"
+                      className="h-10 pl-9 pr-10"
                       {...signInForm.register("password")}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowSignInPassword((v) => !v)}
+                      aria-label={showSignInPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showSignInPassword}
+                      title={showSignInPassword ? "Hide password" : "Show password"}
+                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {showSignInPassword ? (
+                        <EyeOff className="size-4" />
+                      ) : (
+                        <Eye className="size-4" />
+                      )}
+                    </button>
                   </div>
                   {signInForm.formState.errors.password && (
                     <p className="text-xs text-destructive">
@@ -379,12 +397,26 @@ export default function LoginPage() {
                     <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="signup-password"
-                      type="password"
+                      type={showSignUpPassword ? "text" : "password"}
                       autoComplete="new-password"
                       placeholder="At least 8 characters"
-                      className="h-10 pl-9"
+                      className="h-10 pl-9 pr-10"
                       {...signUpForm.register("password")}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowSignUpPassword((v) => !v)}
+                      aria-label={showSignUpPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showSignUpPassword}
+                      title={showSignUpPassword ? "Hide password" : "Show password"}
+                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {showSignUpPassword ? (
+                        <EyeOff className="size-4" />
+                      ) : (
+                        <Eye className="size-4" />
+                      )}
+                    </button>
                   </div>
                   {signUpForm.formState.errors.password && (
                     <p className="text-xs text-destructive">

@@ -10,11 +10,11 @@ packages/database/
     ├── config.toml
     ├── seed.sql
     └── migrations/
-        ├── 20260101000001_schema.sql          enums, tables, indexes, profile/updated_at/audit triggers
-        ├── 20260101000002_rls.sql             helper functions + row-level security policies
-        ├── 20260101000003_rpc_triggers.sql    post_journal_entry, create_entity_with_default_coa, auto_post_approved_expense, member/audit triggers
-        ├── 20260101000004_views.sql           view_trial_balance, view_profit_and_loss, view_vat_summary, view_balance_sheet
-        └── 20260101000005_storage_realtime.sql receipts bucket + policies, realtime publication, grants
+        ├── schema.sql          enums, tables, indexes, profile/updated_at/audit triggers
+        ├── rls.sql             helper functions + row-level security policies
+        ├── rpc_triggers.sql    post_journal_entry, create_entity_with_default_coa, auto_post_approved_expense, member/audit triggers
+        ├── views.sql           view_trial_balance, view_profit_and_loss, view_vat_summary, view_balance_sheet
+        └── storage_realtime.sql receipts bucket + policies, realtime publication, grants
 ```
 
 ## Apply
@@ -57,12 +57,12 @@ Or run the migration files in order in the Supabase SQL editor, followed by `see
 
 Demo accounts (all share the password `Demo@1234`):
 
-| Email | Name | Pulse Event Activations (AED) | NexLedger Consulting (USD) |
-| --- | --- | --- | --- |
-| `aisha@nexledger.demo` | Aisha Khan | Owner | Owner |
-| `omar@nexledger.demo` | Omar Hassan | Project Manager | Finance Admin |
-| `priya@nexledger.demo` | Priya Nair | Field Staff | — |
-| `daniel@nexledger.demo` | Daniel Okafor | Field Staff | — |
+| Email                   | Name          | Pulse Event Activations (AED) | NexLedger Consulting (USD) |
+| ----------------------- | ------------- | ----------------------------- | -------------------------- |
+| `aisha@nexledger.demo`  | Aisha Khan    | Owner                         | Owner                      |
+| `omar@nexledger.demo`   | Omar Hassan   | Project Manager               | Finance Admin              |
+| `priya@nexledger.demo`  | Priya Nair    | Field Staff                   | —                          |
+| `daniel@nexledger.demo` | Daniel Okafor | Field Staff                   | —                          |
 
 The seed also creates the two entities, their charts of accounts, projects, journal entries (invoices with output VAT, wages, expenses), expense claims in various states, workforce shifts and audit log entries.
 
@@ -84,5 +84,5 @@ Restart the dev server. The web app is Supabase-only — both variables are requ
 ### Notes & caveats
 
 - The SQL was written against `SUPABASE_SETUP.md` and statically reviewed; it has not been executed against a live Postgres instance from this workspace. If your Supabase CLI/Postgres version flags anything (e.g. policy or publication syntax), adjust accordingly.
-- The `20260101000004_views.sql` trial balance view intentionally filters to `journal_entries.status = 'posted'`.
+- The `views.sql` trial balance view intentionally filters to `journal_entries.status = 'posted'`.
 - Never expose the `service_role` key to the web app; it only uses the anon key with RLS.
